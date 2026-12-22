@@ -8,9 +8,11 @@ export function anchorPopover(popover, anchor, { preferBelow = false, minTop = 0
     const margin = 8;
     const width = window.innerWidth, height = window.innerHeight;
     popover.style.maxWidth = `${Math.max(0, width - margin * 2)}px`;
-    popover.style.maxHeight = `${Math.max(0, height - margin * 2)}px`;
     const rect = anchor.getBoundingClientRect();
-    const { offsetWidth: pw, offsetHeight: ph } = popover;
+    const pw = popover.offsetWidth;
+    // Work out the uncapped height from the content. Lifting maxHeight to
+    // measure it would clamp the popover's own scroll position every time (#69).
+    const ph = Math.min(popover.scrollHeight + popover.offsetHeight - popover.clientHeight, Math.max(0, height - margin * 2));
     const below = Math.max(rect.bottom + 6, minTop);
     const belowSpace = Math.max(0, height - margin - below);
     const aboveSpace = Math.max(0, rect.top - margin - 6);

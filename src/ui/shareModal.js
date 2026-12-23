@@ -2,6 +2,7 @@
 // of the existing HTML export flow; nothing here is inferred. Cancel leaves
 // the dashboard untouched; Download hands the collected values back.
 import { focusDialog } from './focus.js';
+import { createGuidanceCard } from './guidance.js';
 import { META_MAX_LENGTH, metaFromInputs, SHARE_NOTE_MAX_LENGTH, shareNoteFromInput } from '../data/layoutMeta.js';
 import { validatePassword } from '../export/protect.js';
 
@@ -29,7 +30,7 @@ export function openShareModal({ meta, note, attribution = true, trigger, onDown
   const intro = document.createElement('p');
   intro.className = 'share-modal-intro';
   intro.textContent = 'These details appear at the top of the exported file. All are optional.';
-  panel.append(heading, intro);
+  panel.append(heading, intro, createGuidanceCard('share'));
 
   const fields = {};
   const field = (key, labelText, helpText) => {

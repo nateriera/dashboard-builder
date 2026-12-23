@@ -71,6 +71,7 @@ import { anchorPopover } from './ui/anchoredPopover.js';
 import { focusDialog } from './ui/focus.js';
 import { openShareModal } from './ui/shareModal.js';
 import { exportMetaFacts } from './data/layoutMeta.js';
+import { anyGuidanceDismissed, createGuidanceCard, onGuidanceChange, restoreGuidance } from './ui/guidance.js';
 import { encryptPayload } from './export/protect.js';
 
 // The chart kit's component CSS (cards, headers, KPIs, legends), injected
@@ -835,6 +836,7 @@ function buildTileContent(type, meta) {
     }
   }
   if(entry.crossfilterField){
+    settingsBody.append(createGuidanceCard('interactions'));
     const label=document.createElement('label');label.className='tile-control';label.textContent='Incoming cross-filter behavior';
     const select=document.createElement('select');select.setAttribute('aria-label','Incoming cross-filter behavior');
     for(const [value,caption] of [['filter','Filter rows'],['highlight','Highlight marks'],['none','Ignore selections']]){const option=document.createElement('option');option.value=value;option.textContent=caption;select.append(option);}
@@ -1702,14 +1704,17 @@ document.getElementById('btn-add-chart').addEventListener('click', event => open
 document.getElementById('btn-grid-add-chart').addEventListener('click', event => openPaletteForAdd(event.currentTarget));
 const guidanceCard = document.getElementById('palette-guidance');
 const btnShowGuidance = document.getElementById('btn-show-guidance');
+// One control restores every card, so it shows while any of them is dismissed.
+function syncShowGuidance() { btnShowGuidance.hidden = !guidanceCard.hidden && !anyGuidanceDismissed(); }
+onGuidanceChange(syncShowGuidance);
 function setGuidanceDismissed(dismissed) {
   guidanceCard.hidden = dismissed;
-  btnShowGuidance.hidden = !dismissed;
+  syncShowGuidance();
   try { if (dismissed) localStorage.setItem(GUIDANCE_DISMISSED_KEY, '1'); else localStorage.removeItem(GUIDANCE_DISMISSED_KEY); } catch { /* page session only */ }
 }
 try { setGuidanceDismissed(localStorage.getItem(GUIDANCE_DISMISSED_KEY) === '1'); } catch { setGuidanceDismissed(false); }
 document.getElementById('btn-hide-guidance').addEventListener('click', () => setGuidanceDismissed(true));
-btnShowGuidance.addEventListener('click', () => { setGuidanceDismissed(false); document.getElementById('palette-guidance-title').focus?.(); });
+btnShowGuidance.addEventListener('click', () => { setGuidanceDismissed(false); restoreGuidance(); document.getElementById('palette-guidance-title').focus?.(); });
 
 const headerActions = document.querySelector('.header-actions');
 const moreMenu = document.querySelector('.header-more-menu');

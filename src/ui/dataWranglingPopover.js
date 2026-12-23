@@ -7,6 +7,7 @@ import { isQueryRef, queryId, sampleTableName, uploadTableName } from "../data/s
 import { substituteParameters } from "../data/parameters.js";
 import { TILE_TYPES, guessMapping } from "../tiles/registry.js";
 import { focusDialog } from "./focus.js";
+import { createGuidanceCard } from "./guidance.js";
 import { confirmDialog } from "../desktop/bridge.js";
 import { anchorPopover } from "./anchoredPopover.js";
 import { createTransformEditor } from './transformEditor.js';
@@ -46,15 +47,17 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
   tabs.append(pivotTab, formulaTab, transformTab);
   const pivotPanel = el("div", null, "data-panel");
   const formulaPanel = el("div", null, "data-panel");
-  const transformPanel=el('div',null,'data-panel transform-panel');transformPanel.hidden=requestedTab!=='transform';transformPanel.append(el('p','Loading transform source…','data-sql-note'));
+  const transformPanel=el('div',null,'data-panel transform-panel');transformPanel.append(el('p','Loading transform source…','data-sql-note'));
+  // The editor redraws its whole panel, so the card sits just above it.
+  const transformSection=el('div');transformSection.hidden=requestedTab!=='transform';transformSection.append(createGuidanceCard('transform'),transformPanel);
   pivotPanel.hidden = requestedTab !== "pivot";
   formulaPanel.hidden = requestedTab !== "formula";
-  pop.append(head, tabs, pivotPanel, formulaPanel, transformPanel); document.body.appendChild(pop);
+  pop.append(head, tabs, pivotPanel, formulaPanel, transformSection); document.body.appendChild(pop);
   open = { anchor, element: pop };
   open.focus = focusDialog(pop, anchor); open.position = anchorPopover(pop, anchor);
   document.addEventListener("pointerdown", pointerDown, true); document.addEventListener("keydown", keyDown);
   function activate(kind){
-    for(const [key,tab,panel] of [['pivot',pivotTab,pivotPanel],['formula',formulaTab,formulaPanel],['transform',transformTab,transformPanel]]){tab.classList.toggle('active',key===kind);panel.hidden=key!==kind;}
+    for(const [key,tab,panel] of [['pivot',pivotTab,pivotPanel],['formula',formulaTab,formulaPanel],['transform',transformTab,transformSection]]){tab.classList.toggle('active',key===kind);panel.hidden=key!==kind;}
     if(currentKind!==kind){currentKind=kind;invalidate();transformEditor?.invalidate();render();}
   }
   pivotTab.addEventListener('click',()=>activate('pivot'));formulaTab.addEventListener('click',()=>activate('formula'));transformTab.addEventListener('click',()=>activate('transform'));

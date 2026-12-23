@@ -15,6 +15,7 @@ import { test, expect } from '@playwright/test';
 async function start(page) {
   const errors = [];
   page.on('pageerror', error => errors.push(`${error.name}: ${error.message}`));
+  await page.addInitScript(() => localStorage.setItem('dashboard-builder:guidance-dismissed:share:v1', '1'));
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   return errors;

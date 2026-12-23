@@ -1,6 +1,7 @@
 import { anchorPopover } from "./anchoredPopover.js";
 import { confirmDialog } from "../desktop/bridge.js";
 import { focusDialog } from "./focus.js";
+import { createGuidanceCard } from "./guidance.js";
 import { dateRangeForPreset, validateFilters } from "../data/filters.js";
 import { enumerateParameterOptions, validateParameters } from "../data/parameters.js";
 import { DATASETS, DATASET_LABELS } from "../tiles/registry.js";
@@ -415,7 +416,7 @@ function openFiltersPopover({ anchor: nextAnchor, filters, parameters, defaultDa
     activeTab="parameters";
     filtersTab.classList.remove("active");parametersTab.classList.add("active");
     filtersTab.setAttribute("aria-selected","false");parametersTab.setAttribute("aria-selected","true");
-    panel.id="dashboard-parameters-panel";panel.className="data-panel dashboard-parameters-panel";panel.replaceChildren();
+    panel.id="dashboard-parameters-panel";panel.className="data-panel dashboard-parameters-panel";panel.replaceChildren(createGuidanceCard("parameters"));
     panel.append(element("p","filters-help","Use {{name}} in SQL. Numbers and booleans are inserted as literals; dates and selected text are quoted."));
     panel.append(element("code","parameter-example","SELECT *, value * {{growth}} AS projected FROM categorical"));
     const list=element("div","dashboard-parameter-list");

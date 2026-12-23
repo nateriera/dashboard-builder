@@ -1,5 +1,6 @@
 import { toggleWranglingPopover } from "./dataWranglingPopover.js";
 import { focusDialog } from "./focus.js";
+import { createGuidanceCard } from "./guidance.js";
 import { anchorPopover } from "./anchoredPopover.js";
 import { createPreviewGate } from "../data/queryCoordinator.js";
 import { datasetVersion, listDatasets, subscribeDatasetChanges } from "../data/store.js";
@@ -128,13 +129,18 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   const panelSql = document.createElement("div");
   panelSql.className = "data-panel";
   panelSql.hidden = true;
+  panelSql.append(createGuidanceCard("sql"));
 
   const tabDefs = [
     ["samples", tabSamples, panelSamples],
     ["upload", tabUpload, panelUpload],
     ["sql", tabSql, panelSql]
   ];
+  // The SQL tab has its own card, so this one steps aside there.
+  const dataGuidance = document.createElement("div");
+  dataGuidance.append(createGuidanceCard("data"));
   function showTab(which) {
+    dataGuidance.hidden = which === "sql";
     for (const [key, tab, panel] of tabDefs) {
       const active = key === which;
       tab.classList.toggle("active", active);
@@ -825,7 +831,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   // If this tile already runs a query, land on the SQL tab.
   if (isQueryRef(meta.dataset)) showTab("sql");
 
-  pop.append(head, tabs, panelSamples, panelUpload, panelSql);
+  pop.append(head, dataGuidance, tabs, panelSamples, panelUpload, panelSql);
   document.body.appendChild(pop);
 
   // Position under the anchor, clamped to the viewport.

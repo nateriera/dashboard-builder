@@ -149,50 +149,6 @@ body {
 .header-more-menu button { width: 100%; text-align: left; border: 0; background: transparent; }
 .header-more-menu button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 
-.first-run-hint {
-  position: relative;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--slate-300);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.first-run-hint strong {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.first-run-hint[aria-labelledby] { display: grid; gap: 4px; }
-
-.first-run-hint ul {
-  margin: 4px 0 8px;
-  padding-left: 16px;
-  color: var(--slate-600);
-  font-size: 12px;
-}
-
-.first-run-hint li + li { margin-top: 4px; }
-
-.first-run-hint button {
-  border: 1px solid var(--slate-300);
-  border-radius: 6px;
-  padding: 4px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.first-run-hint button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-body.present .first-run-hint { display: none; }
-
 /* ── Body: palette + grid ───────────────────────────────────────────── */
 #app-body {
   display: flex;
@@ -1523,50 +1479,6 @@ body {
 .header-more-menu button { width: 100%; text-align: left; border: 0; background: transparent; }
 .header-more-menu button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 
-.first-run-hint {
-  position: relative;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--slate-300);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: var(--card-shadow);
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.first-run-hint strong {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.first-run-hint[aria-labelledby] { display: grid; gap: 4px; }
-
-.first-run-hint ul {
-  margin: 5px 0 7px;
-  padding-left: 16px;
-  color: var(--slate-600);
-  font-size: 11px;
-}
-
-.first-run-hint li + li { margin-top: 4px; }
-
-.first-run-hint button {
-  border: 1px solid var(--slate-300);
-  border-radius: 6px;
-  padding: 6px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.first-run-hint button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-body.present .first-run-hint { display: none; }
-
 /* ── Body: palette + grid ───────────────────────────────────────────── */
 #app-body {
   display: flex;
@@ -2793,7 +2705,7 @@ body.present #page-tabs { display: none; }
 .header-more > summary { font-size: 13px; }
 .header-responsive-actions { display: grid; gap: 4px; }
 #btn-show-guidance { border-top: 1px solid var(--slate-200); margin-top: 4px; }
-.palette-guidance {
+.palette-guidance, .surface-guidance {
   margin: 0 0 12px;
   padding: 12px;
   border: 1px solid var(--slate-200);
@@ -2801,10 +2713,14 @@ body.present #page-tabs { display: none; }
   background: var(--white);
   color: var(--ink);
 }
-.palette-guidance h3 { margin: 0 0 6px; font: 500 16px var(--font-display); }
-.palette-guidance ul { margin: 0 0 8px; padding-left: 18px; color: var(--slate-600); font-size: 12px; }
-.palette-guidance li + li { margin-top: 5px; }
-.palette-guidance button, #btn-add-chart, .grid-guidance-card button { border: 1px solid var(--slate-300); border-radius: 6px; padding: 5px 10px; background: var(--white); color: var(--ink); font: inherit; cursor: pointer; }
+.palette-guidance h3, .surface-guidance h3 { margin: 0 0 6px; font: 500 16px var(--font-display); }
+.palette-guidance ul, .surface-guidance ul { margin: 0 0 8px; padding-left: 18px; color: var(--slate-600); font-size: 12px; }
+.palette-guidance li + li, .surface-guidance li + li { margin-top: 5px; }
+/* A card above a panel lines up with the tab strip; a grid parent spaces its own. */
+.data-popover > div:not(.data-panel) > .surface-guidance { margin: 12px 12px 0; }
+.wrangling-popover > div:not(.data-panel) > .surface-guidance { margin-bottom: 12px; }
+.share-modal-panel > .surface-guidance, .tile-settings-body > .surface-guidance { margin: 0; }
+.palette-guidance button, .surface-guidance button, #btn-add-chart, .grid-guidance-card button { border: 1px solid var(--slate-300); border-radius: 6px; padding: 5px 10px; background: var(--white); color: var(--ink); font: inherit; cursor: pointer; }
 #btn-add-chart { display: none; margin: 0 0 10px; }
 .grid-stack { position: relative; min-height: 520px; }
 .grid-cell-guides {

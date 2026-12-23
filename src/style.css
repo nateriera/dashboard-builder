@@ -10,6 +10,8 @@
   --brush-fill: rgba(183,191,217,.30);
   --scrim: rgba(14,31,42,.45);
   --slate: #E7E3D9;
+  --slate-50: #F8F6F2;
+  --slate-100: #F1EEE7;
   --slate-200: #E7E3D9;
   --slate-300: #9AA0AE;
   --slate-400: #9AA0AE;
@@ -1379,12 +1381,6 @@ body.present .tile-toolbar { display: none; }
 .parameter-form input[type=text] { width: 100%; }
 .parameter-editor { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
 .parameter-slider { width: 100%; }
-.parameter-binding-editor { grid-column: 1 / -1; display: grid; gap: 4px; padding: 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--slate-50); }
-.parameter-binding-editor select { max-width: 100%; }
-.parameter-binding-status, .parameter-binding-conflict { margin: 0; font-size: 12px; }
-.parameter-binding-status { color: var(--slate-600); }
-.parameter-binding-conflict { color: var(--danger-700, #9b1c1c); }
-.parameter-editor > .parameter-value-label, .parameter-editor > .parameter-check-label { max-width: 100%; }
 .parameter-number-settings { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
 .parameter-check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .parameter-check-label input { accent-color: var(--dusk); }
@@ -1398,16 +1394,13 @@ body.present .tile-toolbar { display: none; }
 .parameter-stale-flag { margin: 0; color: var(--warning); font-size: 12px; }
 .parameter-select-value { min-height: 34px; max-width: 100%; padding: 6px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
 .parameter-select-value[multiple] { min-height: 88px; }
-.parameter-bound .parameter-value-label { margin-bottom: 4px; }
 .tile-empty { display: flex; align-items: center; min-height: 90px; padding: 16px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); color: var(--slate-600); font-size: 14px; }
-.tile-filter-status { margin: 8px 12px 0; padding: 4px 8px; background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--dusk); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .dashboard-filters-popover { width: min(390px, calc(100vw - 16px)); } .dashboard-parameter { grid-template-columns: 1fr auto; } .dashboard-parameter .parameter-value-label { grid-column: 1 / -1; } }
 
 .guided-stats strong, .guided-field-meta, .tpl-card-meta, .transform-count, input[type=number], output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Surface spacing and persistent selection states. */
 .palette-item, .data-popover, .dashboard-filters-popover, .tile-settings-body, .guided-dialog, .tpl-modal, .data-panel, .tpl-card, .guided-suggestion, .header-more-menu, .filter-form, .dashboard-parameter { padding: 24px; }
-button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .45; cursor: not-allowed; }
 #page-tabs button:hover { background: var(--slate); }
 #page-tabs button[aria-selected="true"], #page-tabs button.active { background: var(--dusk); color: var(--white); }
 #page-tabs button[aria-selected="true"]:hover, #page-tabs button.active:hover { background: var(--primary-hover); }
@@ -2765,11 +2758,6 @@ body.present .tile-toolbar { display: none; }
 .filter-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .filters-form-error { margin: 0; color: var(--danger); font-size: 12px; }
 .dashboard-parameter { display: grid; grid-template-columns: minmax(0,1fr) minmax(100px,.55fr) minmax(0,1fr) auto; align-items: end; gap: 8px; padding: 9px; border: 1px solid var(--slate-200); border-radius: 8px; }
-.dashboard-parameter .parameter-type { min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
-.parameter-consumer-warning { grid-column: 1 / -1; padding: 8px; border-radius: 6px; background: var(--slate-100); color: var(--ink); }
-.parameter-consumer-warning p { margin: 0 0 5px; }
-.parameter-consumer-name { font-size: .9em; }
-.parameter-detach-consumers { margin: 5px 6px 0 0; }
 .dashboard-parameter .parameter-slider { width: 100%; padding: 0; accent-color: var(--dusk); }
 .parameter-output { display: block; font-family: var(--font-mono); font-size: 11px; }
 .parameter-example { display: block; margin: 0 0 10px; padding: 8px; border-radius: 6px; background: var(--paper); font-size: 11px; overflow-wrap: anywhere; white-space: normal; }
@@ -2789,10 +2777,7 @@ body.present .tile-toolbar { display: none; }
 .parameter-select-value { min-height: 34px; max-width: 100%; padding: 6px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
 .parameter-select-value[multiple] { min-height: 88px; }
 .tile-empty { display: flex; align-items: center; min-height: 90px; padding: 16px; border: 1px solid var(--slate-200); border-radius: 8px; background: var(--white); color: var(--slate-600); font-size: 13px; }
-.tile-filter-status { margin: 8px 12px 0; padding: 6px 9px; border-left: 3px solid var(--dusk); background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--slate-600); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
-.tile-filter-status[data-state="ignored"], .tile-filter-status[data-state="unmapped"] { border-left-color: var(--warning); }
-.tile-filter-status[data-state="highlight"] { border-left-color: var(--success); }
-@media (max-width: 480px) { .dashboard-filters-popover { width: min(390px, calc(100vw - 16px)); } .dashboard-parameter { grid-template-columns: 1fr auto; } .dashboard-parameter .parameter-type-label, .dashboard-parameter .parameter-value-label { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .dashboard-filters-popover { width: min(390px, calc(100vw - 16px)); } .dashboard-parameter { grid-template-columns: 1fr auto; } .dashboard-parameter .parameter-value-label { grid-column: 1 / -1; } }
 }
 body.present #page-tabs { display: none; }
 
@@ -3097,9 +3082,28 @@ body.present .canvas-controls { display: none; }
 }
 
 @scope (:root[data-theme], :root:not([data-theme])) {
+/* Parameter editor, consumer warning and filter status, every theme. */
+.dashboard-parameter .parameter-type { min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
+.parameter-binding-editor { grid-column: 1 / -1; display: grid; gap: 4px; padding: 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--slate-50); }
+.parameter-binding-editor select { max-width: 100%; }
+.parameter-binding-status, .parameter-binding-conflict { margin: 0; font-size: 12px; }
+.parameter-binding-status { color: var(--slate-600); }
+.parameter-binding-conflict { color: var(--danger); }
+.parameter-editor > .parameter-value-label, .parameter-editor > .parameter-check-label { max-width: 100%; }
+.parameter-bound .parameter-value-label { margin-bottom: 4px; }
+.parameter-consumer-warning { grid-column: 1 / -1; padding: 8px; border-radius: 6px; background: var(--slate-100); color: var(--ink); }
+.parameter-consumer-warning p { margin: 0 0 5px; }
+.parameter-consumer-name { font-size: .9em; }
+.parameter-detach-consumers { margin: 5px 6px 0 0; }
+.tile-filter-status { margin: 8px 12px 0; padding: 6px 9px; border-left: 3px solid var(--dusk); background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--slate-600); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.tile-filter-status[data-state="ignored"], .tile-filter-status[data-state="unmapped"] { border-left-color: var(--warning); }
+.tile-filter-status[data-state="highlight"] { border-left-color: var(--success); }
+@media (max-width: 480px) { .dashboard-parameter .parameter-type-label { grid-column: 1 / -1; } }
+
 /* Shared controls and interaction states, every theme. The class is the
    component; the contextual selectors bring in controls built elsewhere. */
 button, select { font-family: inherit; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .45; cursor: not-allowed; }
 .control-button,
 .tile-settings-body button,
 .chart-data > div > button {

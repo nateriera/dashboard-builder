@@ -31,7 +31,7 @@ async function assertPaperFonts(page) {
     return result;
   });
   expect(focus.visible).toBe(true);
-  expect(focus.shadow).toContain('rgba(183, 191, 217, 0.45)');
+  expect(focus.shadow).toContain('rgb(74, 82, 120) 0px 0px 0px 4px');
   expect(result.faces).toEqual(expect.arrayContaining([['Raleway', 'loaded'], ['Inter', 'loaded'], ['JetBrains Mono', 'loaded']]));
 }
 

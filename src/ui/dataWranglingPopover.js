@@ -21,7 +21,9 @@ export function closeWranglingPopover() {
 export function refreshWranglingPopover() { open?.refresh?.(); }
 function pointerDown(event) { if (open && !open.element.contains(event.target) && !open.anchor.contains(event.target)) closeWranglingPopover(); }
 function keyDown(event) { if (event.key === "Escape") closeWranglingPopover(); }
-const el = (tag, text, cls) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (cls) node.className = cls; return node; };
+// Plain buttons, selects and inputs take the shared control styles.
+const CONTROL_CLASS = { button: "control-button", select: "control-field", input: "control-field" };
+const el = (tag, text, cls) => { const node = document.createElement(tag); if (text != null) node.textContent = text; const shared = cls || CONTROL_CLASS[tag]; if (shared) node.className = shared; return node; };
 const recipeId = () => `recipe-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}`;
 
 export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialTab = "pivot", getParameters = () => [], onQuery }) {
@@ -316,5 +318,6 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
   }
   open.refresh = () => { invalidate(); initialising = true; render(); void refreshSchema(); };
   open.unsubscribe = subscribeDatasetChanges(open.refresh);
+  render(); // First paint: the schema loading label, not empty panels.
   void refreshSchema();
 }

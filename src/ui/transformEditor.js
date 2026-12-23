@@ -5,7 +5,7 @@ import { validateParameters } from '../data/parameters.js';
 import { saveQuery } from '../data/queries.js';
 import { guessMapping } from '../tiles/normalize.js';
 
-const element=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+const element=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;const shared=cls||({button:'control-button',select:'control-field',input:'control-field'})[tag];if(shared)node.className=shared;return node;};
 const stepId=()=>`step-${crypto.randomUUID()}`;
 
 /** The Transform tab owns only an editable chain and its preview. Execution,

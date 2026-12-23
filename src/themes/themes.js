@@ -38,10 +38,10 @@ export const THEMES = [
       "--slate-700": "#3A4054",
       "--danger": "#C0452F",
       "--success": "#2F7D5B",
-      "--warning": "#B97F26",
+      "--warning": "#8A5A12",
       "--shadow-card": "0 1px 3px rgba(30,35,71,.08)",
       "--shadow-overlay": "0 8px 24px rgba(30,35,71,.10)",
-      "--shadow-focus": "0 0 0 3px rgba(183,191,217,.45)",
+      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #4A5278",
       "--card-shadow": "0 1px 2px rgba(35, 40, 57, 0.07), 0 1px 1px rgba(35, 40, 57, 0.05)",
       "--font-display": "'Raleway', Georgia, serif",
       "--font-body": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
@@ -67,7 +67,7 @@ export const THEMES = [
       divMid: "#f6f3ea",
       divPos: "#b0413e",
       unknown: "#e9e4d4",
-      semantic: { success: "#5f8268", warning: "#c9803a", danger: "#b0413e", info: "#3e5c76" },
+      semantic: { success: "#4c6c55", warning: "#8a5a12", danger: "#b0413e", info: "#3e5c76" },
       fonts: { display: `Raleway, Georgia, serif`, body: `Inter, ${SYSTEM_BODY}`, mono: `'JetBrains Mono', ${SYSTEM_MONO}` }
     }
   },
@@ -87,8 +87,13 @@ export const THEMES = [
       "--slate-500": "#67707c",
       "--slate-600": "#434a54",
       "--danger": "#c0392b",
-      "--success": "#0e9f6e",
-      "--warning": "#d97706",
+      "--success": "#0b7a55",
+      "--warning": "#a35603",
+      "--brush-fill": "rgba(62,92,118,.14)",
+      "--scrim": "rgba(30,39,50,.45)",
+      "--shadow-card": "0 1px 3px rgba(30,39,50,.10)",
+      "--shadow-overlay": "0 8px 24px rgba(30,39,50,.16)",
+      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #2b6cb0",
       "--card-shadow":
         "0 1px 2px rgba(30, 39, 50, 0.08), 0 1px 1px rgba(30, 39, 50, 0.05)",
       "--font-display": SYSTEM_BODY,
@@ -115,7 +120,7 @@ export const THEMES = [
       divMid: "#f2f4f7",
       divPos: "#e02424",
       unknown: "#e8ecf1",
-      semantic: { success: "#0e9f6e", warning: "#d97706", danger: "#e02424", info: "#2b6cb0" },
+      semantic: { success: "#0b7a55", warning: "#a35603", danger: "#e02424", info: "#2b6cb0" },
       fonts: { display: SYSTEM_BODY, body: SYSTEM_BODY, mono: SYSTEM_MONO }
     }
   },
@@ -137,6 +142,11 @@ export const THEMES = [
       "--danger": "#e87a7a",
       "--success": "#7bc79a",
       "--warning": "#e8a33d",
+      "--brush-fill": "rgba(62,92,118,.14)",
+      "--scrim": "rgba(0,0,0,.60)",
+      "--shadow-card": "0 1px 3px rgba(0,0,0,.40)",
+      "--shadow-overlay": "0 8px 24px rgba(0,0,0,.50)",
+      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #6cb2e8",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3)",
       "--font-display": SYSTEM_BODY,
@@ -185,6 +195,11 @@ export const THEMES = [
       "--danger": "#b0413e",
       "--success": "#2f6b4f",
       "--warning": "#8a6d1a",
+      "--brush-fill": "rgba(62,92,118,.14)",
+      "--scrim": "rgba(0,0,0,.45)",
+      "--shadow-card": "0 1px 3px rgba(0,0,0,.12)",
+      "--shadow-overlay": "0 8px 24px rgba(0,0,0,.16)",
+      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #111111",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06)",
       "--font-display": SYSTEM_BODY,
@@ -202,7 +217,7 @@ export const THEMES = [
       mutedLight: "#e5e5e5",
       border: "#d4d4d4",
       grid: "#eeeeee",
-      categorical: ["#111111", "#4d4d4d", "#808080", "#b3b3b3", "#d9d9d9", "#666666"],
+      categorical: ["#111111", "#4d4d4d", "#808080", "#303030", "#949494", "#666666"],
       sequential: [
         "#ffffff", "#f0f0f0", "#e0e0e0", "#c7c7c7", "#a8a8a8",
         "#858585", "#666666", "#404040", "#111111"

@@ -15,8 +15,16 @@ export function paintQueryReview(container, query, onReview) {
   sql.textContent = query.sql;
   const review = document.createElement('button');
   review.type = 'button';
+  review.className = 'control-button';
   review.textContent = 'Review query';
   review.addEventListener('click', onReview);
   box.append(name, explanation, sql, review);
   container.replaceChildren(box);
+  // In a short tile the SQL starts below the fold: open on it, not the preamble.
+  requestAnimationFrame(() => {
+    if (sql.getBoundingClientRect().bottom <= container.getBoundingClientRect().bottom) return;
+    for (const scroller of [box, container]) {
+      scroller.scrollTop += sql.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+    }
+  });
 }

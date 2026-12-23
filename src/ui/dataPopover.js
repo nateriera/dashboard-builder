@@ -535,7 +535,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   sqlRetryBtn.textContent = "Retry load";
   sqlRetryBtn.setAttribute("aria-label", "Retry loading the in-browser database");
   sqlRetryBtn.hidden = true;
-  const cancelRun = document.createElement("button"); cancelRun.type = "button"; cancelRun.textContent = "Discard running result";
+  const cancelRun = document.createElement("button"); cancelRun.type = "button"; cancelRun.className = "control-button"; cancelRun.textContent = "Discard running result";
   cancelRun.onclick = () => { previewGate.invalidate(); qApplyBtn.disabled = true; sqlStatus.textContent = "Result discarded; wait for execution to finish before running again."; };
   sqlRunRow.append(runBtn, cancelRun, sqlStatus, sqlRetryBtn);
 

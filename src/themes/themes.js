@@ -37,7 +37,7 @@ export const THEMES = [
       "--slate-600": "#3A4054",
       "--slate-700": "#3A4054",
       "--danger": "#C0452F",
-      "--success": "#2F7D5B",
+      "--success": "#2E7B5A",
       "--warning": "#8A5A12",
       "--shadow-card": "0 1px 3px rgba(30,35,71,.08)",
       "--shadow-overlay": "0 8px 24px rgba(30,35,71,.10)",
@@ -120,7 +120,7 @@ export const THEMES = [
       divMid: "#f2f4f7",
       divPos: "#e02424",
       unknown: "#e8ecf1",
-      semantic: { success: "#0b7a55", warning: "#a35603", danger: "#e02424", info: "#2b6cb0" },
+      semantic: { success: "#0b7a55", warning: "#a35603", danger: "#d92323", info: "#2b6cb0" },
       fonts: { display: SYSTEM_BODY, body: SYSTEM_BODY, mono: SYSTEM_MONO }
     }
   },

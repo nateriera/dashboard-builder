@@ -846,6 +846,7 @@ export const chartStyles = html`<style>
 /* Every theme, in the app and in exports. Plot fills hover tips with
    --plot-background, white unless set; the card colour suits the tip text. */
 svg { --plot-background: var(--white); }
+svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tile-chart .db-chart-title { font-size: 19px; line-height: 1.3; }
 @scope (:root[data-theme="paper"], :root:not([data-theme])) {
 .chart-data { margin: 8px 0; overflow: auto; }
@@ -864,7 +865,6 @@ svg { --plot-background: var(--white); }
 .db-data-table-grid th, .db-data-table-grid td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
 .db-data-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--white); color: var(--slate-600); font-weight: 600; }
 .db-data-table-grid td { font-variant-numeric: tabular-nums; }
-svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .db-annotation { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); line-height: 1.45; padding: 4px; }
 .db-heatmap-legend { margin: 2px 6% 4px 12%; }
 .db-heatmap-ramp { height: 9px; border-radius: 6px; }

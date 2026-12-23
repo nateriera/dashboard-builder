@@ -15,7 +15,7 @@ export function closeShareModal() {
   release();
 }
 
-export function openShareModal({ meta, note, trigger, onDownload }) {
+export function openShareModal({ meta, note, attribution = true, trigger, onDownload }) {
   if (open) return;
   const backdrop = document.createElement('div');
   backdrop.className = 'share-modal-backdrop';
@@ -63,6 +63,17 @@ export function openShareModal({ meta, note, trigger, onDownload }) {
   field('preparedBy', 'Prepared by');
   field('dataPeriod', 'Data period', 'Describe the dates covered by the data. This is not the export date.');
   field('note', 'Cover note', `One plain-text paragraph, up to ${SHARE_NOTE_MAX_LENGTH} characters. Included only in the shared file.`);
+
+  const attributionLabel = document.createElement('label');
+  attributionLabel.className = 'share-modal-field';
+  const attributionCheckbox = document.createElement('input');
+  attributionCheckbox.type = 'checkbox';
+  attributionCheckbox.name = 'attribution';
+  attributionCheckbox.checked = attribution;
+  const attributionText = document.createElement('span');
+  attributionText.textContent = 'Include “Built with Dashboard Builder”';
+  attributionLabel.append(attributionCheckbox, attributionText);
+  panel.append(attributionLabel);
 
   // Password protection (§6.1): opt-in, default off. The password is handed
   // to onDownload as a separate argument — it is never written into the
@@ -153,7 +164,7 @@ export function openShareModal({ meta, note, trigger, onDownload }) {
     passwordInput.value = '';
     confirmInput.value = '';
     closeShareModal();
-    onDownload(values, password, shareNoteFromInput(fields.note.value));
+    onDownload(values, password, shareNoteFromInput(fields.note.value), attributionCheckbox.checked);
   });
   backdrop.addEventListener('pointerdown', event => { if (event.target === backdrop) closeShareModal(); });
   backdrop.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); closeShareModal(); } }, true);

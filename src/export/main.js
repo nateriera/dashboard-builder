@@ -397,9 +397,11 @@ function renderExport(payload) {
     return { page, section, group, chips, restore, summary, pageFilters, pageTiles, grid };
   });
 
-  const footer = el('footer', 'export-badge export-attribution', 'Built with Dashboard Builder');
-  footer.style.gridRow = String(7 + pages.length);
-  root.append(footer);
+  if (payload.attribution !== false) {
+    const footer = el('footer', 'export-badge export-attribution', 'Built with Dashboard Builder');
+    footer.style.gridRow = String(7 + pages.length);
+    root.append(footer);
+  }
 
   const rendered = [];
   const brushStates = new WeakMap();

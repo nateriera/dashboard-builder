@@ -843,6 +843,10 @@ function deltaClass(dir, invert) {
 // CSS custom properties, so it follows theme switches without re-rendering.
 // Include once per page.
 export const chartStyles = html`<style>
+/* Every theme, in the app and in exports. Plot fills hover tips with
+   --plot-background, white unless set; the card colour suits the tip text. */
+svg { --plot-background: var(--white); }
+.tile-chart .db-chart-title { font-size: 19px; line-height: 1.3; }
 @scope (:root[data-theme="paper"], :root:not([data-theme])) {
 .chart-data { margin: 8px 0; overflow: auto; }
 .chart-data table { border-collapse: collapse; width: 100%; font-size: 12px; }
@@ -910,7 +914,6 @@ svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
     margin-top: 16px;
   }
   .tile-chart .db-card { padding: 16px; margin: 0; }
-  .tile-chart .db-chart-title { font-size: 19px; line-height: 1.3; }
   .db-chart-head:empty { display: none; }
   .db-chart-body { min-width: 0; }
   .db-chart-body svg { max-width: 100%; }
@@ -1047,7 +1050,6 @@ svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
     margin-top: 16px;
   }
   .tile-chart .db-card { padding: 16px; margin: 0; }
-  .tile-chart .db-chart-title { font-size: 18px; line-height: 1.3; }
   .db-chart-head:empty { display: none; }
   .db-chart-body { min-width: 0; }
   .db-chart-body svg { max-width: 100%; }

@@ -389,6 +389,7 @@ let filters = [];
 let parameters = [];
 let savedViews = [];
 let dashboardShareNote; // Share-only cover note; never serialized with the layout.
+let dashboardAttribution = true; // Share-only, like the note: exports carry the attribution line.
 let dashboardMeta; // UX-7 D1: optional {title, preparedBy, dataPeriod}, collected at share time
 let pages = [{ id:'page-1', name:'Page 1' }];
 let currentPageId = 'page-1';
@@ -1477,6 +1478,7 @@ function loadLayout(data, { fit = false } = {}) {
     savedViews = data.savedViews || [];
     dashboardMeta = data.meta ? { ...data.meta } : undefined;
     dashboardShareNote = undefined;
+    dashboardAttribution = true;
     refreshSavedViews();
     refreshDashboardButton();
     if (data.theme) {
@@ -2212,7 +2214,7 @@ document.getElementById("btn-export").addEventListener("click", async () => {
 // dist/ by `vite build`), injects the dashboard payload with resolved
 // per-tile rows, and downloads the result. The exported file renders the
 // same themed charts with no network dependencies and no editor chrome.
-async function exportHtml(password = null, note) {
+async function exportHtml(password = null, note, attribution = true) {
   const exportRevision = datasetVersion();
   const snapshotSignature = () => { const { savedAt, ...layout } = serializeLayout(); return JSON.stringify(layout); };
   const exportLayout = snapshotSignature();
@@ -2307,6 +2309,7 @@ async function exportHtml(password = null, note) {
       layout: backup,
       ...(layout.meta || note ? { meta: { ...layout.meta, ...(note ? { note } : {}) } } : {}),
       title: exportMetaFacts(layout.meta).title,
+      ...(attribution ? {} : { attribution: false }),
       exportedAt,
       exportedAtOffset: -new Date(exportedAt).getTimezoneOffset(),
       frozenParameters,
@@ -2363,11 +2366,13 @@ document.getElementById("btn-export-html").addEventListener("click", event => {
   openShareModal({
     meta: dashboardMeta,
     note: dashboardShareNote,
+    attribution: dashboardAttribution,
     trigger: event.currentTarget,
-    onDownload: (meta, password, note) => {
+    onDownload: (meta, password, note, attribution) => {
       dashboardShareNote = note;
+      dashboardAttribution = attribution;
       if (JSON.stringify(meta) !== JSON.stringify(dashboardMeta)) { dashboardMeta = meta; scheduleAutosave(); }
-      exportHtml(password || null, note);
+      exportHtml(password || null, note, attribution);
     }
   });
 });
@@ -2533,11 +2538,20 @@ document.getElementById("btn-clear").addEventListener("click", async () => {
 // ── Present mode ─────────────────────────────────────────────────────────
 const btnPresent = document.getElementById("btn-present");
 const btnExitPresent = document.getElementById("btn-exit-present");
+// The dashboard's own title, above the grid. Nothing shows when none is set.
+const presentTitle = document.createElement("header");
+presentTitle.id = "present-title";
+presentTitle.hidden = true;
+presentTitle.append(document.createElement("h1"));
+document.getElementById("app-body").before(presentTitle);
 
 function setPresent(on) {
   document.body.classList.toggle("present", on);
   resizeTileTitles();
   btnExitPresent.hidden = !on;
+  const title = dashboardMeta?.title?.trim() || "";
+  presentTitle.firstElementChild.textContent = title;
+  presentTitle.hidden = !on || !title;
   grid.setStatic(on); // locks drag + resize
   if (on) {
     closeDataPopover();

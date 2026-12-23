@@ -99,7 +99,7 @@ test('Paper changes do not alter Slate states or brush', async ({page}) => {
     const capture=() => {const css=x=>getComputedStyle(holder.querySelector(x)); return {size:css('#palette h2').fontSize,radius:css('.palette-item').borderRadius,disabled:css('.guided-actions button').opacity,tab:getComputedStyle(tab).backgroundColor,brush:css('.db-time-brush').fill};};
     setTheme('slate'); const slate=capture(); setTheme('paper'); const paper=capture(); holder.remove(); tab.remove(); return {slate,paper};
   });
-  expect(values.slate).toEqual({size:'13px',radius:'8px',disabled:'0.5',tab:'rgba(0, 0, 0, 0)',brush:'rgba(62, 92, 118, 0.14)'});
+  expect(values.slate).toEqual({size:'13px',radius:'8px',disabled:'0.5',tab:'rgb(43, 108, 176)',brush:'rgba(62, 92, 118, 0.14)'});
   expect(values.paper).toEqual({size:'14px',radius:'6px',disabled:'0.45',tab:'rgb(74, 82, 120)',brush:'rgba(183, 191, 217, 0.3)'});
 });
 

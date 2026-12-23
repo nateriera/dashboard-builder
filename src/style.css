@@ -259,7 +259,6 @@ body.present .first-run-hint { display: none; }
 }
 #page-tabs { display:flex; align-items:center; gap:4px; margin:0 0 12px; border-bottom:1px solid var(--slate-200); }
 #page-tabs button { font:inherit; color:var(--slate-600); background:transparent; border:0; border-bottom:2px solid transparent; padding:8px 12px; cursor:pointer; }
-#page-tabs button.active, #page-tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--periwinkle); font-weight:600; }
 #page-tabs #btn-add-page { font-size: 19px; padding:4px 8px; border:1px solid var(--slate-300); border-radius: 6px; }
 
 /* GridStack tiles: the item content is the themed card. */
@@ -1181,7 +1180,6 @@ body.present .tile-toolbar { display: none; }
 .tile-settings .tile-control-textarea textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; }
 .tile-title { flex-basis: 100px; }
 .tile-data-btn { flex: 0 1 auto; min-width: 48px; max-width: 150px; }
-.tile .db-chart-title, .export-tile .db-chart-title { font-size: 19px; line-height: 1.3; }
 .export-tile .db-card { margin: 0; padding: 16px; border: 0; box-shadow: none; }
 .grid-stack-item > .ui-resizable-handle { opacity: 0; }
 .grid-stack-item > .ui-resizable-se { opacity: 1; background: linear-gradient(135deg, transparent 50%, var(--slate-300) 50%, var(--slate-300) 58%, transparent 58%, transparent 68%, var(--slate-300) 68%, var(--slate-300) 76%, transparent 76%); background-size: 12px 12px; background-repeat: no-repeat; background-position: center; }
@@ -1342,8 +1340,6 @@ body.present .tile-toolbar { display: none; }
 }
 
 .dashboard-filters-popover { width: 390px; max-height: min(78vh, 720px); }
-.dashboard-filters-popover .data-tabs { gap: 4px; }
-.dashboard-filters-popover .data-tab { padding: 8px 8px; }
 .dashboard-filters-popover .filters-help { margin: 0 0 8px; color: var(--slate-600); font-size: 12px; }
 .dashboard-filter-list, .dashboard-parameter-list { display: grid; gap: 8px; margin-bottom: 8px; }
 .dashboard-filter-chip { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--paper); line-height: 1.35; overflow-wrap: anywhere; }
@@ -1401,8 +1397,6 @@ body.present .tile-toolbar { display: none; }
 /* Surface spacing and persistent selection states. */
 .palette-item, .data-popover, .dashboard-filters-popover, .tile-settings-body, .guided-dialog, .tpl-modal, .data-panel, .tpl-card, .guided-suggestion, .header-more-menu, .filter-form, .dashboard-parameter { padding: 24px; }
 #page-tabs button:hover { background: var(--slate); }
-#page-tabs button[aria-selected="true"], #page-tabs button.active { background: var(--dusk); color: var(--white); }
-#page-tabs button[aria-selected="true"]:hover, #page-tabs button.active:hover { background: var(--primary-hover); }
 .theme-option.current { background: var(--slate); }
 }
 
@@ -1639,7 +1633,6 @@ body.present .first-run-hint { display: none; }
 }
 #page-tabs { display:flex; align-items:center; gap:6px; margin:0 0 12px; border-bottom:1px solid var(--slate-200); }
 #page-tabs button { font:inherit; color:var(--slate-600); background:transparent; border:0; border-bottom:2px solid transparent; padding:7px 12px; cursor:pointer; }
-#page-tabs button.active, #page-tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--periwinkle); font-weight:600; }
 #page-tabs button:hover { color:var(--ink); background:color-mix(in srgb, var(--ink) 8%, transparent); }
 #page-tabs #btn-add-page { font-size:18px; padding:3px 10px; border:1px solid var(--slate-300); border-radius:6px; }
 
@@ -2562,7 +2555,6 @@ body.present .tile-toolbar { display: none; }
 .tile-settings .tile-control-textarea textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; }
 .tile-title { flex-basis: 100px; }
 .tile-data-btn { flex: 0 1 auto; min-width: 48px; max-width: 150px; }
-.tile .db-chart-title, .export-tile .db-chart-title { font-size: 18px; line-height: 1.3; }
 .export-tile .db-card { margin: 0; padding: 16px; border: 0; box-shadow: none; }
 .grid-stack-item > .ui-resizable-handle { opacity: 0; }
 .grid-stack-item > .ui-resizable-se { opacity: 1; background: linear-gradient(135deg, transparent 50%, var(--slate-300) 50%, var(--slate-300) 58%, transparent 58%, transparent 68%, var(--slate-300) 68%, var(--slate-300) 76%, transparent 76%); background-size: 12px 12px; background-repeat: no-repeat; background-position: center; }
@@ -2723,8 +2715,6 @@ body.present .tile-toolbar { display: none; }
 }
 
 .dashboard-filters-popover { width: 390px; max-height: min(78vh, 720px); }
-.dashboard-filters-popover .data-tabs { gap: 6px; }
-.dashboard-filters-popover .data-tab { padding: 8px 10px; }
 .dashboard-filters-popover .filters-help { margin: 0 0 10px; color: var(--slate-600); font-size: 12px; }
 .dashboard-filter-list, .dashboard-parameter-list { display: grid; gap: 8px; margin-bottom: 10px; }
 .dashboard-filter-chip { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 8px; background: var(--paper); line-height: 1.35; overflow-wrap: anywhere; }
@@ -3079,6 +3069,21 @@ body.present .canvas-controls { display: none; }
 }
 
 @scope (:root[data-theme], :root:not([data-theme])) {
+/* The selected page tab is filled, every theme. */
+#page-tabs button[aria-selected="true"], #page-tabs button.active { background: var(--dusk); color: var(--white); font-weight: 600; }
+#page-tabs button[aria-selected="true"]:hover, #page-tabs button.active:hover { background: var(--primary-hover); }
+
+/* Popover tabs, every theme: six in a 3 x 2 grid for tile data, two in one
+   row for filters. Two grid labels are wider than a column, so labels wrap. */
+.data-popover:not(.dashboard-filters-popover, .wrangling-popover) > .data-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.data-popover:not(.dashboard-filters-popover, .wrangling-popover) > .data-tabs > .data-tab { white-space: normal; }
+.dashboard-filters-popover .data-tabs { gap: 4px; }
+.dashboard-filters-popover .data-tab { padding: 8px 8px; }
+
+/* Present mode's title band. The exit control is fixed at its right end. */
+#present-title { flex: 0 0 auto; padding: 16px 176px 0 28px; }
+#present-title h1 { margin: 0; font: 400 24px/1.25 var(--font-display); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
 /* Parameter editor, consumer warning and filter status, every theme. */
 /* The filters popover keeps its own, shorter cap. */
 .data-popover:not(.dashboard-filters-popover) { max-height: calc(100vh - 16px); overflow: auto; }

@@ -8,12 +8,23 @@
 // - `chart`: plain JS tokens for chart internals (Plot/SVG fills, palettes),
 //   which can't read CSS variables at render time.
 //
-// Paper bundles its brand fonts locally; other themes retain system stacks.
+// Every theme uses the same three bundled families; a theme changes only its
+// palette.
 
 const SYSTEM_BODY =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 const SYSTEM_MONO =
   "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+const FONT_TOKENS = {
+  "--font-display": "'Raleway', Georgia, serif",
+  "--font-body": `'Inter', ${SYSTEM_BODY}`,
+  "--font-mono": `'JetBrains Mono', ${SYSTEM_MONO}`
+};
+const CHART_FONTS = {
+  display: "Raleway, Georgia, serif",
+  body: `Inter, ${SYSTEM_BODY}`,
+  mono: `'JetBrains Mono', ${SYSTEM_MONO}`
+};
 
 export const THEMES = [
   {
@@ -46,9 +57,7 @@ export const THEMES = [
       "--shadow-overlay": "0 8px 24px rgba(30,35,71,.10)",
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #4A5278",
       "--card-shadow": "0 1px 2px rgba(35, 40, 57, 0.07), 0 1px 1px rgba(35, 40, 57, 0.05)",
-      "--font-display": "'Raleway', Georgia, serif",
-      "--font-body": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-      "--font-mono": "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+      ...FONT_TOKENS
     },
     chart: {
       ink: "#232839",
@@ -71,7 +80,7 @@ export const THEMES = [
       divPos: "#b0413e",
       unknown: "#e9e4d4",
       semantic: { success: "#4c6c55", warning: "#8a5a12", danger: "#b0413e", info: "#3e5c76" },
-      fonts: { display: `Raleway, Georgia, serif`, body: `Inter, ${SYSTEM_BODY}`, mono: `'JetBrains Mono', ${SYSTEM_MONO}` }
+      fonts: CHART_FONTS
     }
   },
   {
@@ -88,6 +97,7 @@ export const THEMES = [
       "--slate-50": "#f5f6f8",
       "--slate-100": "#ebeef1",
       "--slate-200": "#dfe3e8",
+      "--slate": "#dfe3e8",
       "--slate-300": "#b9c1cb",
       "--slate-500": "#67707c",
       "--slate-600": "#434a54",
@@ -103,9 +113,7 @@ export const THEMES = [
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #2b6cb0",
       "--card-shadow":
         "0 1px 2px rgba(30, 39, 50, 0.08), 0 1px 1px rgba(30, 39, 50, 0.05)",
-      "--font-display": SYSTEM_BODY,
-      "--font-body": SYSTEM_BODY,
-      "--font-mono": SYSTEM_MONO
+      ...FONT_TOKENS
     },
     chart: {
       ink: "#1e2732",
@@ -128,7 +136,7 @@ export const THEMES = [
       divPos: "#e02424",
       unknown: "#e8ecf1",
       semantic: { success: "#0b7a55", warning: "#a35603", danger: "#d92323", info: "#2b6cb0" },
-      fonts: { display: SYSTEM_BODY, body: SYSTEM_BODY, mono: SYSTEM_MONO }
+      fonts: CHART_FONTS
     }
   },
   {
@@ -145,6 +153,7 @@ export const THEMES = [
       "--slate-50": "#22273a",
       "--slate-100": "#262b3e",
       "--slate-200": "#2c3145",
+      "--slate": "#2c3145",
       "--slate-300": "#3a415a",
       "--slate-500": "#9aa0b4",
       "--slate-600": "#c3c8d8",
@@ -160,9 +169,7 @@ export const THEMES = [
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #6cb2e8",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3)",
-      "--font-display": SYSTEM_BODY,
-      "--font-body": SYSTEM_BODY,
-      "--font-mono": SYSTEM_MONO
+      ...FONT_TOKENS
     },
     chart: {
       ink: "#e9ebf2",
@@ -184,8 +191,8 @@ export const THEMES = [
       divMid: "#1e2230",
       divPos: "#e87a7a",
       unknown: "#262b3d",
-      semantic: { success: "#7bc79a", warning: "#e8a33d", danger: "#e87a7a", info: "#6cb2e8" },
-      fonts: { display: SYSTEM_BODY, body: SYSTEM_BODY, mono: SYSTEM_MONO }
+      semantic: { success: "#7bc79a", warning: "#f0dc6e", danger: "#e87a7a", info: "#6cb2e8" },
+      fonts: CHART_FONTS
     }
   },
   {
@@ -202,6 +209,7 @@ export const THEMES = [
       "--slate-50": "#f8f8f8",
       "--slate-100": "#f0f0f0",
       "--slate-200": "#e5e5e5",
+      "--slate": "#e5e5e5",
       "--slate-300": "#d4d4d4",
       "--slate-500": "#737373",
       "--slate-600": "#404040",
@@ -217,9 +225,7 @@ export const THEMES = [
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #111111",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06)",
-      "--font-display": SYSTEM_BODY,
-      "--font-body": SYSTEM_BODY,
-      "--font-mono": SYSTEM_MONO
+      ...FONT_TOKENS
     },
     chart: {
       ink: "#111111",
@@ -242,7 +248,7 @@ export const THEMES = [
       divPos: "#111111",
       unknown: "#f0f0f0",
       semantic: { success: "#2f6b4f", warning: "#8a6d1a", danger: "#b0413e", info: "#444444" },
-      fonts: { display: SYSTEM_BODY, body: SYSTEM_BODY, mono: SYSTEM_MONO }
+      fonts: CHART_FONTS
     }
   }
 ];

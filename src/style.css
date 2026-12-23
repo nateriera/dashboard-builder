@@ -425,12 +425,6 @@ body.present #grid-wrap { padding: 16px; }
 
 body.present .tile-toolbar { display: none; }
 
-/* UX-5: keep tile arrangement discoverable and show the active keyboard target. */
-.grid-stack-item.tile-arranging {
-  z-index: 5;
-  box-shadow: var(--shadow-focus) !important;
-}
-
 #btn-exit-present {
   position: fixed;
   top: 16px;
@@ -2869,6 +2863,7 @@ body.present .grid-cell-guides { display: none !important; }
 .tile-settings > summary { padding: 4px 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); color: var(--slate-600); font-size: 12px; cursor: pointer; white-space: nowrap; }
 .tile-remove { padding: 4px 8px; border: 1px solid var(--slate-200); background: var(--white); color: var(--slate-600); font-size: 12px; white-space: nowrap; }
 .tile-remove:hover { border-color: var(--danger); }
+/* UX-5: keep tile arrangement discoverable and show the active keyboard target. */
 .tile-arrange-btn {
   flex: 0 0 auto;
   height: 28px;
@@ -2889,6 +2884,10 @@ body.present .grid-cell-guides { display: none !important; }
   border-color: var(--periwinkle);
   color: var(--ink);
   background: color-mix(in srgb, var(--periwinkle) 10%, var(--white));
+}
+.grid-stack-item.tile-arranging {
+  z-index: 5;
+  box-shadow: var(--shadow-focus) !important;
 }
 /* Compact edit-mode toolbar: the caption sits inline with the data source (one
    line when the name fits; a long name still wraps in full, never ellipsised),

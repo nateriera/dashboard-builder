@@ -426,27 +426,6 @@ body.present #grid-wrap { padding: 16px; }
 body.present .tile-toolbar { display: none; }
 
 /* UX-5: keep tile arrangement discoverable and show the active keyboard target. */
-.tile-arrange-btn {
-  flex: 0 0 auto;
-  height: 28px;
-  min-height: 28px;
-  padding: 4px 8px;
-  line-height: 18px;
-  box-sizing: border-box;
-  border: 1px solid var(--slate-200);
-  border-radius: 6px;
-  background: var(--white);
-  color: var(--slate-600);
-  font: 600 12px var(--font-body);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tile-arrange-btn:hover,
-.tile-arrange-btn[aria-pressed="true"] {
-  border-color: var(--periwinkle);
-  color: var(--ink);
-  background: color-mix(in srgb, var(--periwinkle) 10%, var(--white));
-}
 .grid-stack-item.tile-arranging {
   z-index: 5;
   box-shadow: var(--shadow-focus) !important;
@@ -2890,6 +2869,27 @@ body.present .grid-cell-guides { display: none !important; }
 .tile-settings > summary { padding: 4px 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); color: var(--slate-600); font-size: 12px; cursor: pointer; white-space: nowrap; }
 .tile-remove { padding: 4px 8px; border: 1px solid var(--slate-200); background: var(--white); color: var(--slate-600); font-size: 12px; white-space: nowrap; }
 .tile-remove:hover { border-color: var(--danger); }
+.tile-arrange-btn {
+  flex: 0 0 auto;
+  height: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  line-height: 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--slate-200);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--slate-600);
+  font: 600 12px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tile-arrange-btn:hover,
+.tile-arrange-btn[aria-pressed="true"] {
+  border-color: var(--periwinkle);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--periwinkle) 10%, var(--white));
+}
 /* Compact edit-mode toolbar: the caption sits inline with the data source (one
    line when the name fits; a long name still wraps in full, never ellipsised),
    and each toolbar button shows full words, short words or a symbol by tile
@@ -2998,6 +2998,7 @@ body.palette-collapsed .grid-guidance { width: min(320px, calc(100% - 24px)); }
 .share-modal-field { display: grid; gap: 4px; color: var(--slate-600); font-size: 13px; }
 .share-modal-field input { min-height: 36px; padding: 6px 10px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: 14px var(--font-body); }
 .share-modal-field-group { display: grid; gap: 4px; }
+.share-modal-field-group[hidden] { display: none; }
 .share-modal-help { margin: 0; color: var(--slate-500); font-size: 12px; }
 .share-modal-error { margin: 0; color: var(--danger); font-size: 13px; }
 .share-modal-field:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }

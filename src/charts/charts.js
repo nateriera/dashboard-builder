@@ -866,6 +866,8 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .db-heatmap-ramp { height: 9px; border-radius: 6px; }
 .db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: 12px; margin-top: 3px; }
 :focus-visible { outline: none; box-shadow: var(--shadow-focus) !important; }
+/* A box shadow paints nothing on SVG, so chart marks take an outline. */
+svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
   .db-card {
     background: var(--white);
     border: 1px solid var(--slate-200);

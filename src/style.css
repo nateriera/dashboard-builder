@@ -18,6 +18,7 @@
   --slate-500: #5F6575;
   --slate-600: #3A4054;
   --slate-700: #3A4054;
+  --slate-800: #2A2F40;
   --danger: #C0452F;
   --success: #2E7B5A;
   --warning: #8A5A12;
@@ -1164,7 +1165,6 @@ body.present .tile-toolbar { display: none; }
 :focus-visible { outline: none; box-shadow: var(--shadow-focus) !important; }
 .tile-toolbar { flex-wrap: nowrap; }
 .tile-control input[type=text] { width: 100px; color: var(--ink); background: var(--white); border: 1px solid var(--slate-300); border-radius: 6px; }
-.data-popover { max-height: calc(100vh - 16px); overflow: auto; }
 @media (max-width: 1100px) {
   #app-header { flex-wrap: wrap; gap: 8px 12px; }
   .header-actions { flex: 1 1 calc(100% - 150px); flex-wrap: wrap; justify-content: flex-start; }
@@ -1376,8 +1376,7 @@ body.present .tile-toolbar { display: none; }
 .filters-form-error { margin: 0; color: var(--danger); font-size: 12px; }
 .dashboard-parameter { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; align-items: end; gap: 8px; padding: 8px; border: 1px solid var(--slate-200); border-radius: 6px; }
 .dashboard-parameter .parameter-slider { width: 100%; padding: 0; accent-color: var(--dusk); }
-.parameter-output { display: block; font-family: var(--font-mono); font-size: 12px; }
-.parameter-example { display: block; margin: 0 0 8px; padding: 8px; border-radius: 6px; background: var(--paper); font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
+.parameter-example { display: block; margin: 0 0 8px; padding: 8px; border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; white-space: normal; }
 .parameter-form input[type=text] { width: 100%; }
 .parameter-editor { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
 .parameter-slider { width: 100%; }
@@ -2547,7 +2546,6 @@ body.present .tile-toolbar { display: none; }
 :focus-visible { outline: none; box-shadow: var(--shadow-focus) !important; }
 .tile-toolbar { flex-wrap: nowrap; }
 .tile-control input[type=text] { width: 100px; color: var(--ink); background: var(--white); border: 1px solid var(--slate-300); border-radius: 6px; }
-.data-popover { max-height: calc(100vh - 16px); overflow: auto; }
 @media (max-width: 1100px) {
   #app-header { flex-wrap: wrap; gap: 8px 12px; }
   .header-actions { flex: 1 1 calc(100% - 150px); flex-wrap: wrap; justify-content: flex-start; }
@@ -2759,8 +2757,7 @@ body.present .tile-toolbar { display: none; }
 .filters-form-error { margin: 0; color: var(--danger); font-size: 12px; }
 .dashboard-parameter { display: grid; grid-template-columns: minmax(0,1fr) minmax(100px,.55fr) minmax(0,1fr) auto; align-items: end; gap: 8px; padding: 9px; border: 1px solid var(--slate-200); border-radius: 8px; }
 .dashboard-parameter .parameter-slider { width: 100%; padding: 0; accent-color: var(--dusk); }
-.parameter-output { display: block; font-family: var(--font-mono); font-size: 11px; }
-.parameter-example { display: block; margin: 0 0 10px; padding: 8px; border-radius: 6px; background: var(--paper); font-size: 11px; overflow-wrap: anywhere; white-space: normal; }
+.parameter-example { display: block; margin: 0 0 10px; padding: 8px; border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; white-space: normal; }
 .parameter-form input[type=text] { width: 100%; }
 .parameter-editor { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
 .parameter-number-settings { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
@@ -3083,9 +3080,14 @@ body.present .canvas-controls { display: none; }
 
 @scope (:root[data-theme], :root:not([data-theme])) {
 /* Parameter editor, consumer warning and filter status, every theme. */
-.dashboard-parameter .parameter-type { min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
+/* The filters popover keeps its own, shorter cap. */
+.data-popover:not(.dashboard-filters-popover) { max-height: calc(100vh - 16px); overflow: auto; }
+.dashboard-parameter { font-size: 14px; }
+.parameter-example { font-size: 12px; }
+.dashboard-parameter .parameter-type, .dashboard-parameter .parameter-binding-editor select, .dashboard-parameter .parameter-source-controls select, .parameter-detach-consumers { padding: 6px 8px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
+/* min-width lets a long option name shrink instead of widening the popover. */
+.dashboard-parameter .parameter-type, .dashboard-parameter .parameter-binding-editor select, .dashboard-parameter .parameter-source-controls select { min-width: 0; width: 100%; }
 .parameter-binding-editor { grid-column: 1 / -1; display: grid; gap: 4px; padding: 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--slate-50); }
-.parameter-binding-editor select { max-width: 100%; }
 .parameter-binding-status, .parameter-binding-conflict { margin: 0; font-size: 12px; }
 .parameter-binding-status { color: var(--slate-600); }
 .parameter-binding-conflict { color: var(--danger); }
@@ -3094,7 +3096,7 @@ body.present .canvas-controls { display: none; }
 .parameter-consumer-warning { grid-column: 1 / -1; padding: 8px; border-radius: 6px; background: var(--slate-100); color: var(--ink); }
 .parameter-consumer-warning p { margin: 0 0 5px; }
 .parameter-consumer-name { font-size: .9em; }
-.parameter-detach-consumers { margin: 5px 6px 0 0; }
+.parameter-detach-consumers { margin: 5px 6px 0 0; cursor: pointer; }
 .tile-filter-status { margin: 8px 12px 0; padding: 6px 9px; border-left: 3px solid var(--dusk); background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--slate-600); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .tile-filter-status[data-state="ignored"], .tile-filter-status[data-state="unmapped"] { border-left-color: var(--warning); }
 .tile-filter-status[data-state="highlight"] { border-left-color: var(--success); }

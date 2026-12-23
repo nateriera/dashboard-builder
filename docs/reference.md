@@ -27,8 +27,7 @@ browser storage. Close any server on that port first.
 The render sweep covers every registry renderer under all four themes (72 cases).
 Focused tests cover data correctness, migration, precision, limits and serialized
 queries; browser tests use real DuckDB-WASM, fault injection, fresh storage,
-keyboard workflows and offline HTML. Evidence and scope are in
-[the remediation report](docs/remediation-verification-2026-10-01.md).
+keyboard workflows and offline HTML.
 
 ## Architecture
 
@@ -286,6 +285,20 @@ recreate another creator's dashboard.
 
 Production build output is `dist/`. Publishing, deployment and public release
 remain separate owner-authorized actions.
+
+## More features
+
+Beyond the highlights in the [README](../README.md#features):
+
+- Guided upload summary with column-type and missing-value observations plus explainable chart suggestions
+- Save named dashboard views that restore the active page, filters, parameters, and theme
+- Configure chart mark clicks to filter charts, inspect source records, or navigate to a drill-through page
+- Inspect the data behind any chart: a paginated table of its source columns, and the contributing source rows behind a selected category
+- Switch a tile among chart types supported by its current data columns
+- Optional per-tile reference lines, with labels, mark targets and thresholds
+- Wrangle data locally: save and reuse recipes for grouping and calculated fields, and build ordered transform chains in the Transform tab — GroupBy, day/week/month Bucket, Between, Top, MovingAvg, Stats, Cumulative, Change, paired periods, Pivot, Histogram, and Ratio
+- Sort category charts ascending, descending, or by source order; optionally show the top 1–100 categories
+- Data-integrity guardrails: explicit binding modes and visible sampling notices
 
 ## Stack and licenses
 

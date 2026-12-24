@@ -152,7 +152,7 @@ test('parameterized wrangling preserves placeholders, never rescans values, and 
 async function ready(page) {
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
-  await page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-data-btn').click();
+  await page.locator('.tile').filter({ has: page.locator('svg[aria-label^="Requests by category"]') }).locator('.tile-data-btn').click();
   await page.getByRole('button', { name: 'Group & summarize', exact: true }).click();
   await expect(page.locator('.inspector-wrangling')).toBeVisible();
 }
@@ -174,7 +174,7 @@ test('visual wrangling pivot runs detailed DuckDB preview, maps output and saves
   await expect(pop.getByLabel('Output Value column').first()).toHaveValue('Sum of value');
   await pop.getByRole('button', { name: 'Apply derived query to tile' }).click();
   await expect(page.locator('.inspector-wrangling')).toHaveCount(0);
-  await expect(page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-chart svg')).toBeVisible({ timeout: 90000 });
+  await expect(page.locator('.tile').filter({ has: page.locator('svg[aria-label^="Requests by category"]') }).locator('.tile-chart svg')).toBeVisible({ timeout: 90000 });
   const queries = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('dashbuilder.queries.v1') || '{"items":{}}').items));
   expect(queries.some(query => query.sql.includes('AVG("value") AS "Average total"'))).toBe(true);
 });
@@ -213,7 +213,7 @@ test('calculated-field entry opens formula panel, validates formula and applies 
   test.setTimeout(120000);
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
-  await page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-data-btn').click();
+  await page.locator('.tile').filter({ has: page.locator('svg[aria-label^="Requests by category"]') }).locator('.tile-data-btn').click();
   await page.getByRole('button', { name: 'Calculated field', exact: true }).click();
   const pop = page.locator('.inspector-wrangling');
   await expect(pop.getByLabel('Calculated field formula')).toBeVisible({ timeout: 90000 });
@@ -228,7 +228,7 @@ test('calculated-field entry opens formula panel, validates formula and applies 
   await expect(pop.locator('.data-preview thead').last()).toContainText('Doubled value');
   await pop.getByRole('button', { name: 'Apply derived query to tile' }).click();
   await expect(pop).toHaveCount(0);
-  await expect(page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-chart svg')).toBeVisible({ timeout: 90000 });
+  await expect(page.locator('.tile').filter({ has: page.locator('svg[aria-label^="Requests by category"]') }).locator('.tile-chart svg')).toBeVisible({ timeout: 90000 });
   const queries = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('dashbuilder.queries.v1') || '{"items":{}}').items));
   expect(queries.some(query => query.sql.includes('"Doubled value"') && query.sql.includes('"value" * 2'))).toBe(true);
 });
@@ -255,7 +255,7 @@ test('unmapped required chart fields keep Apply disabled and invalid formula sho
 
 // ── Tile Inspector ───────────────────────────────────────────────────────
 const inspector = page => page.getByRole('dialog', { name: 'Tile inspector' });
-const category = page => page.locator('.tile').filter({ hasText: 'Requests by category' });
+const category = page => page.locator('.tile').filter({ has: page.locator('svg[aria-label^="Requests by category"]') });
 async function board(page) {
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);

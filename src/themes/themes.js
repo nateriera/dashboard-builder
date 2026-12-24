@@ -352,33 +352,34 @@ export const THEMES = [
     }
   },
   {
-    id: "mono",
-    name: "Mono",
-    blurb: "High-contrast grayscale",
+    id: "plain",
+    name: "Plain",
+    blurb: "High-contrast, colour-blind-safe",
     css: {
-      "--bg-canvas": "#ffffff",
-      "--bg-surface": "#ffffff",
+      "--bg-canvas": "#F0F0F0",
+      "--bg-surface": "#FFFFFF",
       "--border-control": "#595959",
       "--ink": "#111111",
-      "--dusk": "#111111",
-      "--periwinkle": "#666666",
+      "--dusk": "#333333",
+      "--periwinkle": "#111111",
       "--accent-text": "var(--white)",
-      "--cta-bg": "#666666",
+      "--cta-bg": "#111111",
       "--cta-fg": "#FFFFFF",
-      "--slate-50": "#f8f8f8",
-      "--slate-100": "#f0f0f0",
-      "--slate-200": "#e5e5e5",
-      "--slate": "#e5e5e5",
-      "--slate-300": "#d4d4d4",
-      "--slate-400": "#a4a4a4",
-      "--slate-500": "#737373",
+      "--slate-50": "#F7F7F7",
+      "--slate-100": "#F0F0F0",
+      "--slate-200": "#DEDEDE",
+      "--slate": "#DEDEDE",
+      "--slate-300": "#C8C8C8",
+      "--slate-400": "#A6A6A6",
+      // The lightest grey that keeps 4.5:1 on the grey canvas (4.54:1).
+      "--slate-500": "#6D6D6D",
       "--slate-600": "#404040",
       "--slate-700": "#333333",
       "--slate-800": "#262626",
-      "--danger": "#b0413e",
-      "--success": "#2f6b4f",
-      "--warning": "#8a6d1a",
-      "--brush-fill": "rgba(62,92,118,.14)",
+      "--danger": "#B33A00",
+      "--success": "#00755A",
+      "--warning": "#8A5A00",
+      "--brush-fill": "rgba(0,114,178,.14)",
       "--scrim": "rgba(0,0,0,.45)",
       "--shadow-card": "0 1px 3px rgba(0,0,0,.12)",
       "--shadow-overlay": "0 8px 24px rgba(0,0,0,.16)",
@@ -386,33 +387,48 @@ export const THEMES = [
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06)",
       ...FONT_TOKENS,
-      ...COMPACT_LAYOUT
+      ...COMPACT_LAYOUT,
+      // One track per control: no empty fourth column.
+      "--parameter-columns": "minmax(0,1fr) minmax(0,1fr) auto"
     },
     chart: {
       ink: "#111111",
-      card: "#ffffff",
-      primary: "#111111",
-      highlight: "#666666",
+      card: "#FFFFFF",
+      primary: "#0072B2",
+      highlight: "#E69F00",
       muted: "#737373",
       mutedStrong: "#404040",
-      onDark: "#ffffff",
-      mutedLight: "#e5e5e5",
-      border: "#d4d4d4",
-      grid: "#eeeeee",
-      categorical: ["#111111", "#4d4d4d", "#808080", "#303030", "#949494", "#666666"],
-      sequential: [
-        "#ffffff", "#f0f0f0", "#e0e0e0", "#c7c7c7", "#a8a8a8",
-        "#858585", "#666666", "#404040", "#111111"
+      onDark: "#FFFFFF",
+      mutedLight: "#DEDEDE",
+      border: "#C8C8C8",
+      grid: "#E8E8E8",
+      // Okabe-Ito, in fixed order. Sky and yellow are for fills only: they are
+      // too light on white for lines or text.
+      categorical: [
+        "#0072B2", "#E69F00", "#009E73", "#D55E00",
+        "#CC79A7", "#56B4E9", "#F0E442", "#000000"
       ],
-      divNeg: "#666666",
-      divMid: "#ffffff",
-      divPos: "#111111",
-      unknown: "#f0f0f0",
-      semantic: { success: "#2f6b4f", warning: "#8a6d1a", danger: "#b0413e", info: "#444444" },
+      sequential: [
+        "#FFFFFF", "#D6E8F3", "#ADD2E6", "#85BBDA", "#61A8CF",
+        "#4095C5", "#2486BD", "#0F7AB7", "#005A8C"
+      ],
+      divNeg: "#D55E00",
+      divMid: "#F0F0F0",
+      divPos: "#0072B2",
+      unknown: "#F0F0F0",
+      semantic: { success: "#009E73", warning: "#E69F00", danger: "#D55E00", info: "#0072B2" },
       fonts: CHART_FONTS
     }
   }
 ].map(withLegacyNames);
+
+/**
+ * Current id for a theme id that may come from storage, a saved board or an
+ * exported file. Plain replaced Mono, and those still carry "mono".
+ */
+export function currentThemeId(id) {
+  return id === "mono" ? "plain" : id;
+}
 
 const THEME_KEY = "dashbuilder.theme.v1";
 const LEGACY_THEME_KEY = "klaroDash.theme.v1";
@@ -420,7 +436,7 @@ const LEGACY_THEME_KEY = "klaroDash.theme.v1";
 function storedThemeId() {
   try {
     if (typeof localStorage === "undefined") return null;
-    return (
+    return currentThemeId(
       localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY)
     );
   } catch {
@@ -429,7 +445,8 @@ function storedThemeId() {
 }
 
 export function themeById(id) {
-  return THEMES.find((t) => t.id === id) || THEMES[0];
+  const current = currentThemeId(id);
+  return THEMES.find((t) => t.id === current) || THEMES[0];
 }
 
 let currentId = storedThemeId() || "paper";

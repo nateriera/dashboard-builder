@@ -1,6 +1,6 @@
 import { ROW_HEIGHT } from '../tiles/geometry.js';
 import { TILE_TYPES, DATASETS } from '../tiles/registry.js';
-import { THEMES } from '../themes/themes.js';
+import { THEMES, currentThemeId } from '../themes/themes.js';
 import { LIMITS, assertRows } from './limits.js';
 import { filterFieldType, validateFilters } from './filters.js';
 import { validateParameters } from './parameters.js';
@@ -97,7 +97,7 @@ export function validateLayout(input) {
   if (!object(dd) || !['samples','dataset'].includes(dd.kind)) fail('Invalid dashboard default.');
   const defaultDataset = dd.kind === 'samples' ? { kind: 'samples' } : { kind: 'dataset', ref: ref(dd.ref, false) };
   if (defaultDataset.kind === 'dataset' && defaultDataset.ref === null) fail('Dashboard data reference required.');
-  const theme = data.theme || 'paper';
+  const theme = currentThemeId(data.theme || 'paper');
   if (!THEMES.some(t => t.id === theme)) fail('Unknown theme.');
   const ids = new Set();
   const tiles = data.tiles.map((t,i) => {
@@ -247,7 +247,7 @@ export function validateLayout(input) {
     viewIds.add(view.id);
     const name = text(view.name, 'saved view name', 80).trim();
     if (!name) fail('Saved view name cannot be empty.');
-    const viewTheme = view.theme ?? theme;
+    const viewTheme = currentThemeId(view.theme ?? theme);
     if (!THEMES.some(t => t.id === viewTheme)) fail('Unknown saved view theme.');
     const viewPage = view.currentPageId ?? currentPageId;
     if (!pageIds.has(viewPage)) fail('Saved view references a missing page.');

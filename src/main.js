@@ -51,7 +51,7 @@ import {
   detachQueryParameterConsumer
 } from "./data/queries.js";
 import { isMissingTableError, queryReferencedColumns, queryUploadRefs, rowColumns, sampleTableName, uploadTableName } from "./data/sql.js";
-import { toggleDataPopover, closeDataPopover } from "./ui/dataPopover.js";
+import { closeTileInspector, openTileInspector, rebuildTileInspector, refreshTileInspector } from "./ui/tileInspector.js";
 import { paintQueryReview } from "./ui/queryReview.js";
 import { toggleDashboardPopover, closeDashboardPopover } from "./ui/dashboardDataPopover.js";
 import { toggleThemePopover, closeThemePopover } from "./ui/themePopover.js";
@@ -59,7 +59,6 @@ import { openTemplateGallery, closeTemplateGallery } from "./ui/templateGallery.
 import { openGuidedStart, closeGuidedStart } from "./ui/guidedStart.js";
 import { resolveTileTitle } from "./tiles/titles.js";
 import { toggleFiltersPopover, closeFiltersPopover } from "./ui/filtersPopover.js";
-import { closeWranglingPopover, refreshWranglingPopover } from "./ui/dataWranglingPopover.js";
 import { chartData } from "./ui/chartData.js";
 import { profileRows } from './data/profile.js';
 import { timeBrushPoints as brushPoints, timeBrushSelection } from './charts/timeMarks.js';
@@ -71,7 +70,7 @@ import { anchorPopover } from './ui/anchoredPopover.js';
 import { focusDialog } from './ui/focus.js';
 import { openShareModal } from './ui/shareModal.js';
 import { exportMetaFacts } from './data/layoutMeta.js';
-import { anyGuidanceDismissed, createGuidanceCard, onGuidanceChange, restoreGuidance } from './ui/guidance.js';
+import { anyGuidanceDismissed, onGuidanceChange, restoreGuidance } from './ui/guidance.js';
 import { encryptPayload } from './export/protect.js';
 
 // The chart kit's component CSS (cards, headers, KPIs, legends), injected
@@ -631,7 +630,7 @@ function buildTileContent(type, meta) {
     else if (widget) beginArrangement(widget, arrangeBtn, meta);
   });
 
-  // ── Data button: opens the Samples/Upload popover ──
+  // ── Data button: opens the Tile Inspector on Data ──
   const dataBtn = document.createElement("button");
   dataBtn.type = "button";
   dataBtn.className = "tile-data-btn";
@@ -639,61 +638,13 @@ function buildTileContent(type, meta) {
   dataBtn.title = "Choose or upload data";
   const dataLabel = document.createElement("span");
   dataLabel.className = "tile-data-label";
-  dataLabel.textContent = datasetDisplayName(meta);
+  dataLabel.textContent = tileDataLabel(meta);
   dataBtn.append(dataLabel);
-  const refreshDataLabel = () => {
-    const count = Array.isArray(meta.filterRows) ? meta.filterRows.length : null;
-    dataLabel.textContent = `${datasetDisplayName(meta)} (${count ?? '…'} ${count === 1 ? 'row' : 'rows'})`;
-  };
+  dataBtn.dataset.inspectorTile = meta.id;
   dataBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    toggleDataPopover({
-      anchor: dataBtn,
-      type,
-      meta,
-      dashboard: { get name() { return dashboardDefaultName(); }, get table() { return dashboardTableName(); } },
-      getParameters: () => parameters,
-      onDashboard: () => {
-        meta.dataset = null;
-        meta.source = "Dashboard default";
-        refreshDataLabel();
-        renderTileById(meta.id);
-        scheduleAutosave();
-        refreshWranglingPopover();
-      },
-      onSample: (key) => {
-        meta.dataset = key;
-        meta.source = "Sample data";
-        refreshDataLabel();
-        renderTileById(meta.id);
-        scheduleAutosave();
-        refreshWranglingPopover();
-      },
-      onUpload: ({ id, name, persisted }) => {
-        meta.dataset = `upload:${id}`;
-        meta.source = name;
-        refreshDataLabel();
-        renderTileById(meta.id);
-        scheduleAutosave();
-        refreshWranglingPopover();
-        setStatus(`Loaded ${name}`);
-        if (!persisted) setPersistenceWarning(`Upload “${name}” is available for this session only; browser storage is unavailable.`);
-
-      },
-      onQuery: ({ id, name, persisted }) => {
-        meta.dataset = `query:${id}`;
-        meta.source = name;
-        pruneQueries(serializeLayout().tiles.map((tile) => tile.dataset));
-        refreshDataLabel();
-        renderTileById(meta.id);
-        scheduleAutosave();
-        refreshWranglingPopover();
-        setStatus(`SQL query applied — ${name}`);
-        if (!persisted) setPersistenceWarning(`SQL query “${name}” is available for this session only; export JSON for a backup.`);
-      }
-    });
+    openInspector(meta, "data", dataBtn);
   });
-  refreshDataLabel();
 
   const removeBtn = document.createElement("button");
   removeBtn.className = "tile-remove";
@@ -745,11 +696,92 @@ function buildTileContent(type, meta) {
   const tileActions = document.createElement('div');
   tileActions.className = 'tile-actions';
   tileActions.append(arrangeBtn);
-  const settings = document.createElement('details'); settings.className = 'tile-settings';
-  const summary = document.createElement('summary'); toolbarLabels(summary, 'Chart settings', 'Settings', '⚙'); summary.setAttribute('aria-label', 'Chart settings'); settings.append(summary);
-  const settingsBody = document.createElement('div'); settingsBody.className = 'tile-settings-body'; settings.append(settingsBody);
-  settings.addEventListener('pointerdown', e => e.stopPropagation());
-  settings.addEventListener('mousedown', e => e.stopPropagation());
+  const settingsBtn = document.createElement('button');
+  settingsBtn.type = 'button';
+  settingsBtn.className = 'tile-settings-btn';
+  toolbarLabels(settingsBtn, 'Chart settings', 'Settings', '⚙');
+  settingsBtn.setAttribute('aria-label', 'Chart settings');
+  settingsBtn.dataset.inspectorTile = meta.id;
+  settingsBtn.addEventListener('pointerdown', event => event.stopPropagation());
+  settingsBtn.addEventListener('click', event => { event.stopPropagation(); openInspector(meta, 'settings', settingsBtn); });
+  tileActions.append(settingsBtn, removeBtn, inspectSelected);
+  const dataCaption = document.createElement('span');
+  dataCaption.className = 'tile-data-caption';
+  dataCaption.textContent = 'Data source';
+  dataRow.append(dataCaption, dataBtn);
+  // A note has no data: its row would only show a caption over a hidden button.
+  dataRow.hidden = !!entry.noData;
+  toolbar.append(titleRow, dataRow, tileActions);
+
+  const chart = document.createElement("div");
+  chart.className = "tile-chart";
+
+  tile.append(toolbar, chart);
+  return tile;
+}
+
+function tileWidget(id) {
+  return gridEl.querySelector(`.grid-stack-item[gs-id="${CSS.escape(id)}"]`);
+}
+
+/** Open the Tile Inspector for a tile, on the view its control stands for. */
+function openInspector(meta, view, anchor) {
+  openTileInspector({
+    anchor,
+    view,
+    tile: {
+      type: meta.type,
+      meta,
+      dashboard: { get name() { return dashboardDefaultName(); }, get table() { return dashboardTableName(); } },
+      getParameters: () => parameters,
+      buildSettings: options => buildChartSettings(meta, options),
+      fallbackAnchor: () => tileWidget(meta.id)?.querySelector('.tile-data-btn:not([hidden]), .tile-settings-btn'),
+      onDashboard: () => {
+        meta.dataset = null;
+        meta.source = "Dashboard default";
+        refreshTileDataLabel(meta);
+        renderTileById(meta.id);
+        scheduleAutosave();
+        refreshTileInspector();
+      },
+      onSample: (key) => {
+        meta.dataset = key;
+        meta.source = "Sample data";
+        refreshTileDataLabel(meta);
+        renderTileById(meta.id);
+        scheduleAutosave();
+        refreshTileInspector();
+      },
+      onUpload: ({ id, name, persisted }) => {
+        meta.dataset = `upload:${id}`;
+        meta.source = name;
+        refreshTileDataLabel(meta);
+        renderTileById(meta.id);
+        scheduleAutosave();
+        refreshTileInspector();
+        setStatus(`Loaded ${name}`);
+        if (!persisted) setPersistenceWarning(`Upload “${name}” is available for this session only; browser storage is unavailable.`);
+      },
+      onQuery: ({ id, name, persisted }) => {
+        meta.dataset = `query:${id}`;
+        meta.source = name;
+        pruneQueries(serializeLayout().tiles.map((tile) => tile.dataset));
+        refreshTileDataLabel(meta);
+        renderTileById(meta.id);
+        scheduleAutosave();
+        refreshTileInspector();
+        setStatus(`SQL query applied — ${name}`);
+        if (!persisted) setPersistenceWarning(`SQL query “${name}” is available for this session only; export JSON for a backup.`);
+      }
+    }
+  });
+}
+
+/** The controls of the inspector's Chart settings view. */
+function buildChartSettings(meta, { guidance }) {
+  const entry = TILE_TYPES[meta.type];
+  const settingsBody = document.createElement('div');
+  settingsBody.className = 'tile-settings-body';
   const fitButton = document.createElement('button'); fitButton.type = 'button'; fitButton.textContent = 'Fit content';
   fitButton.addEventListener('click', () => { meta.sizing = 'auto'; renderTileById(meta.id); scheduleAutosave(); });
   settingsBody.append(fitButton);
@@ -775,7 +807,7 @@ function buildTileContent(type, meta) {
       chartTypeSelect.value = meta.type;
       return;
     }
-    const widget = tile.closest('.grid-stack-item');
+    const widget = tileWidget(meta.id);
     const host = widget?.querySelector('.grid-stack-item-content');
     if (!widget || !host) return;
     meta.type = nextType;
@@ -783,6 +815,7 @@ function buildTileContent(type, meta) {
     host.replaceChildren(buildTileContent(nextType, meta));
     renderTile(widget);
     scheduleAutosave();
+    rebuildTileInspector(meta);
   });
   chartTypeLabel.append(chartTypeSelect); settingsBody.append(chartTypeLabel);
 
@@ -836,7 +869,7 @@ function buildTileContent(type, meta) {
     }
   }
   if(entry.crossfilterField){
-    settingsBody.append(createGuidanceCard('interactions'));
+    settingsBody.append(guidance('interactions'));
     const label=document.createElement('label');label.className='tile-control';label.textContent='Incoming cross-filter behavior';
     const select=document.createElement('select');select.setAttribute('aria-label','Incoming cross-filter behavior');
     for(const [value,caption] of [['filter','Filter rows'],['highlight','Highlight marks'],['none','Ignore selections']]){const option=document.createElement('option');option.value=value;option.textContent=caption;select.append(option);}
@@ -880,20 +913,7 @@ function buildTileContent(type, meta) {
       label.append(input); settingsBody.append(label);
     }
   }
-  tileActions.append(settings, removeBtn, inspectSelected);
-  const dataCaption = document.createElement('span');
-  dataCaption.className = 'tile-data-caption';
-  dataCaption.textContent = 'Data source';
-  dataRow.append(dataCaption, dataBtn);
-  // A note has no data: its row would only show a caption over a hidden button.
-  dataRow.hidden = !!entry.noData;
-  toolbar.append(titleRow, dataRow, tileActions);
-
-  const chart = document.createElement("div");
-  chart.className = "tile-chart";
-
-  tile.append(toolbar, chart);
-  return tile;
+  return settingsBody;
 }
 
 function chartOptionLosses(meta) {
@@ -1010,11 +1030,15 @@ function datasetDisplayName(meta) {
   return DATASET_LABELS[meta.dataset] || meta.dataset;
 }
 
-function refreshTileDataLabel(meta) {
-  const tile = gridEl.querySelector(`.grid-stack-item[gs-id="${CSS.escape(meta.id)}"] .tile-data-label`);
-  if (!tile) return;
+/** The one place a dataset's row count is shown: its name, then the count. */
+function tileDataLabel(meta) {
   const count = Array.isArray(meta.filterRows) ? meta.filterRows.length : null;
-  tile.textContent = `${datasetDisplayName(meta)} (${count ?? '…'} ${count === 1 ? 'row' : 'rows'})`;
+  return `${datasetDisplayName(meta)} (${count ?? '…'} ${count === 1 ? 'row' : 'rows'})`;
+}
+
+function refreshTileDataLabel(meta) {
+  const label = tileWidget(meta.id)?.querySelector('.tile-data-label');
+  if (label) label.textContent = tileDataLabel(meta);
 }
 
 function paintUnavailable(el, title, message) {
@@ -1023,7 +1047,9 @@ function paintUnavailable(el, title, message) {
   const head = document.createElement("strong"); head.textContent = title;
   const msg = document.createElement("p"); msg.textContent = message;
   const repair = document.createElement("button"); repair.type = "button"; repair.textContent = "Repair data binding";
-  repair.onclick = () => el.closest(".tile")?.querySelector(".tile-data-btn")?.click();
+  const id = el.closest(".grid-stack-item")?.getAttribute("gs-id");
+  repair.dataset.inspectorTile = id;
+  repair.onclick = () => { const meta = tileMeta.get(id); if (meta) openInspector(meta, "data", repair); };
   box.append(head,msg,repair); el.append(box);
 }
 
@@ -1346,7 +1372,7 @@ async function renderQueryTile(el, meta, entry, chartEl) {
   if (!q.trusted) {
     meta.filterRows = [];
     meta.renderRows = [];
-    paintQueryReview(chartEl, q, () => el.querySelector('.tile-data-btn')?.click());
+    paintQueryReview(chartEl, q, button => openInspector(meta, 'review', button), meta.id);
     return;
   }
 
@@ -1535,6 +1561,7 @@ function replaceLayout(candidate, { fit = false } = {}) {
   for (const t of candidate.tiles) {
     const host = document.createElement('div');
     buildTileContent(t.type,t);
+    buildChartSettings(t, { guidance: () => document.createElement("div") });
     const entry = TILE_TYPES[t.type];
     const ds = t.dataset?.startsWith('upload:') ? candidate.datasets[uploadId(t.dataset)] || getDataset(uploadId(t.dataset)) : null;
     const rows = ds?.rows || DATASETS[t.dataset];
@@ -1969,7 +1996,7 @@ function applyDashboardDefault(dd, statusMsg) {
   refreshDashboardButton();
   refreshAllDataLabels();
   renderAllTiles();
-  refreshWranglingPopover();
+  refreshTileInspector();
   scheduleAutosave();
   if (statusMsg) setStatus(statusMsg);
 }
@@ -2410,7 +2437,7 @@ async function importLayoutText(name, text) {
     bulkLoading = true;
     try {
       // Detached construction checks run before any durable dataset write.
-      for (const t of data.tiles) buildTileContent(t.type,t);
+      for (const t of data.tiles) { buildTileContent(t.type,t); buildChartSettings(t, { guidance: () => document.createElement("div") }); }
       restored = await restoreDatasets(data.datasets);
       restoredQueries = restoreQueries(data.queries);
       replaceLayout(data);
@@ -2559,11 +2586,10 @@ function setPresent(on) {
   presentTitle.hidden = !on || !title;
   grid.setStatic(on); // locks drag + resize
   if (on) {
-    closeDataPopover();
+    closeTileInspector();
     closeDashboardPopover();
     closeThemePopover();
     closeFiltersPopover();
-    closeWranglingPopover();
     closeTemplateGallery();
     closeGuidedStart();
     gridEl.tabIndex = -1;

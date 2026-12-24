@@ -15,7 +15,7 @@ test('SQL result mapping selects have accessible names for their target roles', 
   await ready(page);
   const tile = page.locator('.grid-stack-item').nth(1);
   await tile.locator('.tile-data-btn').click();
-  const popover = page.getByRole('dialog', {name: 'Tile data'});
+  const popover = page.getByRole('dialog', {name: 'Tile inspector'});
   await popover.getByRole('button', {name: 'SQL'}).click();
   const run = popover.getByRole('button', {name: 'Run', exact: true});
   await expect(run).toBeEnabled({timeout: 90000});
@@ -31,7 +31,7 @@ test('SQL normalization errors identify the field and leave mapping controls ena
   await ready(page);
   const tile = page.locator('.grid-stack-item').nth(1);
   await tile.locator('.tile-data-btn').click();
-  const popover = page.getByRole('dialog', {name: 'Tile data'});
+  const popover = page.getByRole('dialog', {name: 'Tile inspector'});
   await popover.getByRole('button', {name: 'SQL'}).click();
   const run = popover.getByRole('button', {name: 'Run', exact: true});
   await expect(run).toBeEnabled({timeout: 90000});

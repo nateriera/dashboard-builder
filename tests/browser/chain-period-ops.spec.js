@@ -74,8 +74,8 @@ test('GB-1 Transform editor exposes all three operations and previews their conf
   const layout={app:'dashboard-builder',version:1,parameters:[{name:'days',type:'number',value:2}],tiles:[{id:'period-editor',type:'table',title:'Period editor',dataset:`query:${seeded}`,x:0,y:0,w:8,h:7}]};
   await page.locator('#file-import').setInputFiles({name:'period-editor.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))});
   await page.locator('[gs-id="period-editor"] .tile-data-btn').click();
-  const data=page.locator('.data-popover:not(.wrangling-popover)');await data.getByRole('button',{name:'Transform',exact:true}).click();
-  const editor=page.locator('.wrangling-popover');await expect(editor.getByLabel('New transform operation')).toBeVisible({timeout:90000});
+  const data=page.locator('.tile-inspector');await data.getByRole('button',{name:'Transform',exact:true}).click();
+  const editor=page.locator('.inspector-wrangling');await expect(editor.getByLabel('New transform operation')).toBeVisible({timeout:90000});
   const choices=await editor.getByLabel('New transform operation').locator('option').evaluateAll(options=>options.map(option=>option.value));
   expect(choices).toContain('cumulative');expect(choices).toContain('change');expect(choices).toContain('periodPair');
   await editor.getByLabel('Source order',{exact:true}).selectOption('columns');await editor.getByLabel('Source order fields',{exact:true}).selectOption(['sequence']);

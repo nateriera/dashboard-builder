@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => { await seedLegacyStarter(page); });
 for (const action of ['Add grouping', 'Add aggregation']) {
   test(`wrangling integrity: ${action} invalidates a successful pivot preview`, async ({ page }) => {
     await ready(page);
-    const pop = page.locator('.wrangling-popover');
+    const pop = page.locator('.inspector-wrangling');
     await expect(pop.getByLabel('Grouping 1 column')).toBeVisible();
     await pop.getByRole('button', { name: 'Preview summary' }).click();
     await expect(pop.getByRole('button', { name: 'Apply derived query to tile' })).toBeEnabled();
@@ -25,12 +25,12 @@ async function openParameterizedWrangling(page, kind = 'pivot', sql = 'SELECT {{
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   await page.evaluate(async ({ kind, sql }) => {
     const { saveQuery } = await import('/src/data/queries.js');
-    const { toggleWranglingPopover } = await import('/src/ui/dataWranglingPopover.js');
+    const { openTileInspector } = await import('/src/ui/tileInspector.js');
     const saved = saveQuery({ sql });
     window.integrityParameters = [{ name: 'label', type: 'text', value: 'Snapshot' }, { name: 'factor', type: 'number', value: 2 }];
-    toggleWranglingPopover({ anchor: document.querySelector('.tile-data-btn'), type: 'table', meta: { dataset: `query:${saved.id}` }, initialTab: kind, getParameters: () => window.integrityParameters, onQuery: query => { window.integrityApplied = query; } });
+    openTileInspector({ anchor: document.querySelector('.tile-data-btn'), view: kind, tile: { type: 'table', meta: { dataset: `query:${saved.id}` }, getParameters: () => window.integrityParameters, onQuery: query => { window.integrityApplied = query; } } });
   }, { kind, sql });
-  const pop = page.locator('.wrangling-popover');
+  const pop = page.locator('.inspector-wrangling');
   await expect(pop.getByLabel(kind === 'pivot' ? 'Grouping 1 column' : 'Calculated field formula')).toBeVisible();
   return pop;
 }
@@ -125,12 +125,12 @@ test('parameterized wrangling preserves placeholders, never rescans values, and 
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   await page.evaluate(async () => {
     const { saveQuery } = await import('/src/data/queries.js');
-    const { toggleWranglingPopover } = await import('/src/ui/dataWranglingPopover.js');
+    const { openTileInspector } = await import('/src/ui/tileInspector.js');
     const saved = saveQuery({ sql: 'SELECT {{p}} AS label, CAST({{factor}} AS DOUBLE) AS value' });
     window.wrangleParameters = [{ name: 'p', type: 'text', value: '{{q}}' }, { name: 'q', type: 'text', value: 'expanded' }, { name: 'factor', type: 'number', value: 2 }];
-    toggleWranglingPopover({ anchor: document.querySelector('.tile-data-btn'), type: 'table', meta: { dataset: `query:${saved.id}` }, getParameters: () => window.wrangleParameters, onQuery: derived => { window.derivedQuery = derived; } });
+    openTileInspector({ anchor: document.querySelector('.tile-data-btn'), view: 'pivot', tile: { type: 'table', meta: { dataset: `query:${saved.id}` }, getParameters: () => window.wrangleParameters, onQuery: derived => { window.derivedQuery = derived; } } });
   });
-  const pop = page.locator('.wrangling-popover');
+  const pop = page.locator('.inspector-wrangling');
   await expect(pop.getByLabel('Grouping 1 column')).toBeVisible();
   await pop.getByRole('button', { name: 'Preview summary' }).click();
   await expect(pop.locator('.data-panel:visible .data-preview tbody')).toContainText('{{q}}');
@@ -154,13 +154,13 @@ async function ready(page) {
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   await page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-data-btn').click();
   await page.getByRole('button', { name: 'Group & summarize', exact: true }).click();
-  await expect(page.locator('.wrangling-popover')).toBeVisible();
+  await expect(page.locator('.inspector-wrangling')).toBeVisible();
 }
 
 test('visual wrangling pivot runs detailed DuckDB preview, maps output and saves derived query', async ({ page }) => {
   test.setTimeout(120000);
   await ready(page);
-  const pop = page.locator('.wrangling-popover');
+  const pop = page.locator('.inspector-wrangling');
   await expect(pop.locator('[aria-label="Grouping 1 column"]')).toBeVisible({ timeout: 90000 });
   await expect(pop.locator('[aria-label="Aggregation 1 operation"]')).toHaveValue('SUM');
   await pop.getByRole('button', { name: 'Add aggregation' }).click();
@@ -173,7 +173,7 @@ test('visual wrangling pivot runs detailed DuckDB preview, maps output and saves
   await expect(pop.getByLabel('Output Label column').first()).toHaveValue('label');
   await expect(pop.getByLabel('Output Value column').first()).toHaveValue('Sum of value');
   await pop.getByRole('button', { name: 'Apply derived query to tile' }).click();
-  await expect(page.locator('.wrangling-popover')).toHaveCount(0);
+  await expect(page.locator('.inspector-wrangling')).toHaveCount(0);
   await expect(page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-chart svg')).toBeVisible({ timeout: 90000 });
   const queries = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('dashbuilder.queries.v1') || '{"items":{}}').items));
   expect(queries.some(query => query.sql.includes('AVG("value") AS "Average total"'))).toBe(true);
@@ -182,7 +182,7 @@ test('visual wrangling pivot runs detailed DuckDB preview, maps output and saves
 test('desktop parity: reusable wrangling recipes save and restore pivot steps', async ({ page }) => {
   test.setTimeout(120000);
   await ready(page);
-  const pop=page.locator('.wrangling-popover');
+  const pop=page.locator('.inspector-wrangling');
   await expect(pop.locator('[aria-label="Grouping 1 column"]')).toBeVisible({timeout:90000});
   await pop.getByLabel('Summary recipe name').fill('Category totals');
   await pop.getByRole('button',{name:'Save recipe'}).click();
@@ -215,9 +215,9 @@ test('calculated-field entry opens formula panel, validates formula and applies 
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   await page.locator('.tile').filter({ hasText: 'Requests by category' }).locator('.tile-data-btn').click();
   await page.getByRole('button', { name: 'Calculated field', exact: true }).click();
-  const pop = page.locator('.wrangling-popover');
+  const pop = page.locator('.inspector-wrangling');
   await expect(pop.getByLabel('Calculated field formula')).toBeVisible({ timeout: 90000 });
-  await expect(pop.locator('.data-tab.active')).toHaveText('Calculated field');
+  await expect(page.locator('.inspector-view[aria-current]')).toHaveText('Calculated field');
   await pop.getByLabel('Calculated field name').fill('Doubled value');
   await pop.getByLabel('Calculated field formula').fill('"value" * 2');
   await pop.getByLabel('Formula recipe name').fill('Doubled value recipe');
@@ -236,7 +236,7 @@ test('calculated-field entry opens formula panel, validates formula and applies 
 test('unmapped required chart fields keep Apply disabled and invalid formula shows DuckDB feedback', async ({ page }) => {
   test.setTimeout(120000);
   await ready(page);
-  const pop = page.locator('.wrangling-popover');
+  const pop = page.locator('.inspector-wrangling');
   await expect(pop.locator('[aria-label="Grouping 1 column"]')).toBeVisible({ timeout: 90000 });
   await pop.locator('[aria-label="Grouping 1 column"]').selectOption('value');
   await pop.locator('[aria-label="Aggregation 1 output name"]').fill('Count');
@@ -246,9 +246,78 @@ test('unmapped required chart fields keep Apply disabled and invalid formula sho
   await pop.getByLabel('Output Label column').first().selectOption('value');
   await pop.getByLabel('Output Value column').first().selectOption('Count');
   await expect(pop.getByRole('button', { name: 'Apply derived query to tile' })).toBeEnabled();
-  await pop.getByRole('button', { name: 'Calculated field', exact: true }).click();
+  await page.getByRole('button', { name: 'Calculated field', exact: true }).click();
   await pop.getByLabel('Calculated field name').fill('Broken');
   await pop.getByLabel('Calculated field formula').fill('missing_column + 1');
   await pop.getByRole('button', { name: 'Preview formula' }).click();
   await expect(pop.locator('[role="alert"]').last()).toContainText(/column|identifier|binder|DuckDB/i, { timeout: 30000 });
+});
+
+// ── Tile Inspector ───────────────────────────────────────────────────────
+const inspector = page => page.getByRole('dialog', { name: 'Tile inspector' });
+const category = page => page.locator('.tile').filter({ hasText: 'Requests by category' });
+async function board(page) {
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
+}
+
+test('tile inspector: a draft survives looking at another view, and focus returns to the control that opened it', async ({ page }) => {
+  await board(page);
+  await category(page).locator('.tile-data-btn').click();
+  const drawer = inspector(page);
+  await expect(drawer.getByRole('button', { name: 'Data', exact: true })).toHaveAttribute('aria-current', 'true');
+  await expect(drawer.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'SQL', exact: true }).click();
+  await drawer.getByLabel('SQL query').fill('SELECT 1 AS draft');
+  await drawer.getByRole('button', { name: 'Chart settings', exact: true }).click();
+  await expect(drawer.getByLabel('Chart type')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Data', exact: true }).click();
+  await expect(drawer.getByLabel('SQL query')).toHaveValue('SELECT 1 AS draft');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(category(page).locator('.tile-data-btn')).toBeFocused();
+});
+
+for (const leave of ['Escape', 'an outside click']) {
+  test(`tile inspector: ${leave} commits the setting being typed`, async ({ page }) => {
+    await board(page);
+    const settings = category(page).locator('.tile-settings-btn');
+    await settings.click();
+    await inspector(page).getByLabel('X label / unit').fill('Requests');
+    if (leave === 'Escape') await page.keyboard.press('Escape');
+    else await page.locator('#app-header h1').click();
+    await expect(inspector(page)).toHaveCount(0);
+    await settings.click();
+    await expect(inspector(page).getByLabel('X label / unit')).toHaveValue('Requests');
+  });
+}
+
+test('tile inspector: guidance is folded to one line, opens on request, and is folded again next time', async ({ page }) => {
+  await board(page);
+  await category(page).locator('.tile-data-btn').click();
+  const drawer = inspector(page), card = drawer.locator('[data-guidance="sql"]');
+  await drawer.getByRole('button', { name: 'SQL', exact: true }).click();
+  await expect(card.getByRole('heading')).toBeVisible();
+  await expect(card.locator('ul')).toBeHidden();
+  expect((await card.boundingBox()).height).toBeLessThan(50);
+  await card.getByRole('button', { name: 'Show tips' }).click();
+  await expect(card.locator('li').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await category(page).locator('.tile-data-btn').click();
+  await drawer.getByRole('button', { name: 'SQL', exact: true }).click();
+  await expect(card.locator('ul')).toBeHidden();
+});
+
+test('tile inspector: every view that waits for DuckDB can be left while it loads', async ({ page }) => {
+  await page.route('**/src/data/duckdb.js*', () => { /* never answers */ });
+  await board(page);
+  const drawer = inspector(page);
+  for (const view of ['SQL', 'Group & summarize', 'Calculated field', 'Transform']) {
+    await category(page).locator('.tile-data-btn').click();
+    await drawer.getByRole('button', { name: view, exact: true }).click();
+    await expect(drawer.getByText(/^Loading/).filter({ visible: true })).toHaveCount(1);
+    await drawer.getByRole('button', { name: 'Cancel and close' }).click();
+    await expect(drawer).toHaveCount(0);
+    await expect(category(page).locator('.tile-data-btn')).toBeFocused();
+  }
 });

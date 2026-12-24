@@ -6,61 +6,36 @@ import { isUploadRef, uploadId } from "../data/store.js";
 import { isQueryRef, queryId, sampleTableName, uploadTableName } from "../data/sql.js";
 import { substituteParameters } from "../data/parameters.js";
 import { TILE_TYPES, guessMapping } from "../tiles/registry.js";
-import { focusDialog } from "./focus.js";
-import { createGuidanceCard } from "./guidance.js";
 import { confirmDialog } from "../desktop/bridge.js";
-import { anchorPopover } from "./anchoredPopover.js";
 import { createTransformEditor } from './transformEditor.js';
 import { compileTransformChain } from '../data/wranglingTransforms.js';
 
-let open = null;
-export function closeWranglingPopover() {
-  if (!open) return;
-  open.unsubscribe?.(); open.transform?.dispose(); open.focus?.(); open.position?.(); open.element.remove(); open = null;
-  document.removeEventListener("pointerdown", pointerDown, true); document.removeEventListener("keydown", keyDown);
-}
-export function refreshWranglingPopover() { open?.refresh?.(); }
-function pointerDown(event) { if (open && !open.element.contains(event.target) && !open.anchor.contains(event.target)) closeWranglingPopover(); }
-function keyDown(event) { if (event.key === "Escape") closeWranglingPopover(); }
 // Plain buttons, selects and inputs take the shared control styles.
 const CONTROL_CLASS = { button: "control-button", select: "control-field", input: "control-field" };
 const el = (tag, text, cls) => { const node = document.createElement(tag); if (text != null) node.textContent = text; const shared = cls || CONTROL_CLASS[tag]; if (shared) node.className = shared; return node; };
 const recipeId = () => `recipe-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}`;
 
-export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialTab = "pivot", getParameters = () => [], onQuery }) {
-  if (open?.anchor === anchor) { closeWranglingPopover(); return; }
-  closeWranglingPopover();
-  const entry = TILE_TYPES[type]; if (!entry) return;
-  let currentKind = ['formula','transform'].includes(initialTab) ? initialTab : 'pivot';
+/** The Tile Inspector's three wrangling views. They share one source schema, so
+ * a summary can seed a transform; the inspector says which one is showing. */
+export function createWranglingView({ type, meta, dashboard, getParameters = () => [], onQuery, close, show: showView, guidance, loadingExit }, initialKind = "pivot") {
+  const entry = TILE_TYPES[type];
+  let currentKind = initialKind;
   let transformEditor=null;
-  const pop = el("div", null, "data-popover wrangling-popover"); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Data wrangling");
-  const head = el("div", null, "data-pop-head"); head.append(el("span", "Data wrangling")); const close = el("button", "×", "data-pop-close"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.addEventListener("click", closeWranglingPopover); head.append(close);
-  const tabs = el("div", null, "data-tabs");
-  const pivotTab = el("button", "Group & summarize", "data-tab");
-  const formulaTab = el("button", "Calculated field", "data-tab");
-  const transformTab=el('button','Transform','data-tab');
-  pivotTab.type = formulaTab.type = transformTab.type = "button";
-  const requestedTab = currentKind;
-  pivotTab.classList.toggle("active", requestedTab === "pivot");
-  formulaTab.classList.toggle("active", requestedTab === "formula");
-  transformTab.classList.toggle('active',requestedTab==='transform');
-  tabs.append(pivotTab, formulaTab, transformTab);
+  const pop = el("div", null, "inspector-wrangling");
   const pivotPanel = el("div", null, "data-panel");
   const formulaPanel = el("div", null, "data-panel");
-  const transformPanel=el('div',null,'data-panel transform-panel');transformPanel.append(el('p','Loading transform source…','data-sql-note'));
+  const transformPanel=el('div',null,'data-panel transform-panel');transformPanel.append(...loadingState('Loading transform source…'));
   // The editor redraws its whole panel, so the card sits just above it.
-  const transformSection=el('div');transformSection.hidden=requestedTab!=='transform';transformSection.append(createGuidanceCard('transform'),transformPanel);
-  pivotPanel.hidden = requestedTab !== "pivot";
-  formulaPanel.hidden = requestedTab !== "formula";
-  pop.append(head, tabs, pivotPanel, formulaPanel, transformSection); document.body.appendChild(pop);
-  open = { anchor, element: pop };
-  open.focus = focusDialog(pop, anchor); open.position = anchorPopover(pop, anchor);
-  document.addEventListener("pointerdown", pointerDown, true); document.addEventListener("keydown", keyDown);
-  function activate(kind){
-    for(const [key,tab,panel] of [['pivot',pivotTab,pivotPanel],['formula',formulaTab,formulaPanel],['transform',transformTab,transformSection]]){tab.classList.toggle('active',key===kind);panel.hidden=key!==kind;}
+  const transformSection=el('div');transformSection.append(guidance('transform'),transformPanel);
+  pop.append(pivotPanel, formulaPanel, transformSection);
+  function loadingState(text) {
+    const loading = el("p", text, "data-sql-note"); loading.setAttribute("role", "status");
+    return [loading, loadingExit()];
+  }
+  function show(kind){
+    for(const [key,panel] of [['pivot',pivotPanel],['formula',formulaPanel],['transform',transformSection]])panel.hidden=key!==kind;
     if(currentKind!==kind){currentKind=kind;invalidate();transformEditor?.invalidate();render();}
   }
-  pivotTab.addEventListener('click',()=>activate('pivot'));formulaTab.addEventListener('click',()=>activate('formula'));transformTab.addEventListener('click',()=>activate('transform'));
 
   let module;
   let initialising = true;
@@ -82,9 +57,8 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
   function render() {
     pivotPanel.replaceChildren(); formulaPanel.replaceChildren();
     if (initialising) {
-      const loading = el("p", "Loading DuckDB schema…", "data-sql-note"); loading.setAttribute("role", "status");
-      pivotPanel.appendChild(loading);
-      formulaPanel.appendChild(loading.cloneNode(true));
+      pivotPanel.append(...loadingState("Loading DuckDB schema…"));
+      formulaPanel.append(...loadingState("Loading DuckDB schema…"));
       return;
     }
     const groupTitle = el("p", "Group rows and summarize. Results are derived; the source table stays unchanged.", "data-sql-note"); pivotPanel.appendChild(groupTitle);
@@ -217,7 +191,7 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
       const seed=el('button','Use result as Transform source');seed.type='button';
       seed.addEventListener('click',()=>{
         if(!previewIsCurrent(kind)){invalidate();render();return;}
-        transformEditor.replaceSource({sql:state.sql,dependencies:state.sourceDependencies,schema:{columns:state.result.columns,types:state.result.types},order:null});activate('transform');
+        transformEditor.replaceSource({sql:state.sql,dependencies:state.sourceDependencies,schema:{columns:state.result.columns,types:state.result.types},order:null});showView('transform');
       });panel.append(seed);
     }
   }
@@ -249,7 +223,7 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
     if (state.dirty || state.busy || !state.result || !state.sql || entry.fields.some(field => !field.optional && !mapping[field.key])) return;
     if (!previewIsCurrent(currentKind)) { invalidate(); render(); return; }
     const saved = saveQuery({ sql: state.sql, dependencies: state.sourceDependencies, columns: state.result.columns, fieldKeys: entry.dynamicFields ? [...state.result.columns] : entry.fields.map(field => field.key), mapping });
-    onQuery?.(saved); closeWranglingPopover();
+    onQuery?.(saved); close();
   }
   let refreshSequence = 0;
   let schemaReady = false;
@@ -260,7 +234,7 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
       await module.ensureTables();
       if (!pop.isConnected || sequence !== refreshSequence) return;
       const { query, table } = sourceContext();
-      if (query && !query.trusted) throw new Error('Review this imported query in the SQL tab: Run it, then Apply before using data wrangling.');
+      if (query && !query.trusted) throw new Error('Review this imported query first. Open Review, Run it, then Apply before using data wrangling.');
       const sourceSql = wranglingSourceSql(query);
       const sourceDependencies = query?.dependencies ?? (isUploadRef(meta.dataset) ? [`upload:${uploadId(meta.dataset)}`] : null);
       const transformSource=query?.chain?.source;
@@ -272,7 +246,7 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
       const source=transformSource?{...transformSource,schema:{columns:schema.columns,types:schema.types}}:{...(sourceSql?{sql:sourceSql}:{table}),dependencies:sourceDependencies,schema:{columns:schema.columns,types:schema.types},order:sourceSql?null:{kind:'sourceOrdinal'}};
       const editableChain=query?.chain?{...structuredClone(query.chain),source}:null;
       if (!transformEditor) {
-        transformEditor=createTransformEditor({panel:transformPanel,entry,source,chain:editableChain,getParameters,onQuery,onClose:closeWranglingPopover,module});open.transform=transformEditor;
+        transformEditor=createTransformEditor({panel:transformPanel,entry,source,chain:editableChain,getParameters,onQuery,onClose:close,module});
       } else transformEditor.updateSource(source);
       let output = schema;
       let transformError = "";
@@ -319,8 +293,13 @@ export function toggleWranglingPopover({ anchor, type, meta, dashboard, initialT
       render();
     }
   }
-  open.refresh = () => { invalidate(); initialising = true; render(); void refreshSchema(); };
-  open.unsubscribe = subscribeDatasetChanges(open.refresh);
+  const refresh = () => { invalidate(); initialising = true; render(); void refreshSchema(); };
+  const unsubscribe = subscribeDatasetChanges(refresh);
   render(); // First paint: the schema loading label, not empty panels.
-  void refreshSchema();
+  return {
+    element: pop, show, refresh,
+    // Loading checks that the view is on the page, so it starts once mounted.
+    start: () => { void refreshSchema(); },
+    dispose: () => { unsubscribe(); transformEditor?.dispose(); }
+  };
 }

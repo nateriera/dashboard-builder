@@ -46,24 +46,28 @@ test('Phase 1 tiles bind samples, save annotations, export offline, and capture 
   await expect(tableTile.locator('tbody')).toContainText('9007199254740993');
 
   const stacked=page.locator('.grid-stack-item[gs-id="stackedBar"]');
-  await stacked.locator('details.tile-settings > summary').click();
-  await stacked.locator('select[aria-label="Mode"]').selectOption('grouped');
+  await stacked.locator('.tile-settings-btn').click();
+  const settings=page.locator('.tile-settings-body'),closeInspector=()=>page.locator('.tile-inspector').getByRole('button',{name:'Close',exact:true}).click();
+  await settings.locator('select[aria-label="Mode"]').selectOption('grouped');
   await expect(stacked.locator('.tile-chart svg').last()).toContainText('North');
+  await closeInspector();
   const histogram=page.locator('.grid-stack-item[gs-id="histogram"]');
-  await histogram.locator('details.tile-settings > summary').click();
-  const bins=histogram.locator('input[aria-label="Bins"]');
+  await histogram.locator('.tile-settings-btn').click();
+  const bins=settings.locator('input[aria-label="Bins"]');
   await expect(bins).toHaveValue('20');
   await bins.fill('8');await bins.press('Tab');await expect(bins).toHaveValue('8');
+  await closeInspector();
 
   const annotation=page.locator('.grid-stack-item[gs-id="text"]');
   await expect(annotation.locator('.tile-data-btn')).toBeHidden();
   await expect(annotation.locator('.tile-title')).toBeHidden();
-  await annotation.locator('summary').click();
-  const textarea=annotation.locator('textarea[aria-label="Text"]');
+  await annotation.locator('.tile-settings-btn').click();
+  const textarea=settings.locator('textarea[aria-label="Text"]');
   await textarea.fill('Methodology\n<script>window.phase1Pwned=true</script>');
   await expect(annotation.locator('.db-annotation')).toContainText('<script>');
   await expect(annotation.locator('.db-annotation script')).toHaveCount(0);
   expect(await page.evaluate(()=>window.phase1Pwned)).toBeUndefined();
+  await closeInspector();
   await clickHeaderAction(page, '#btn-save');
   await expect(page.locator('#status')).toContainText('Changes saved in this browser');
   await page.reload();

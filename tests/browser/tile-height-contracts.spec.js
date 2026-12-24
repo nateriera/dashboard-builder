@@ -109,16 +109,16 @@ test('S3: in edit the note toolbar is a compact corner cluster that keeps the fu
   expect(tile.x + tile.width - (bar.x + bar.width)).toBeLessThanOrEqual(30);
   await expect(note.locator('.tile-data-row')).toBeHidden();
   // Symbol labels at a 24px target; accessible names unchanged.
-  for (const [selector, name] of [['.tile-arrange-btn', /^Move and resize /], ['.tile-settings > summary', /^Chart settings$/], ['.tile-remove', /^Remove /]]) {
+  for (const [selector, name] of [['.tile-arrange-btn', /^Move and resize /], ['.tile-settings-btn', /^Chart settings$/], ['.tile-remove', /^Remove /]]) {
     const control = toolbar.locator(selector);
     await expect(control).toBeVisible();
     await expect(control).toHaveAttribute('aria-label', name);
     const size = await control.boundingBox();
     expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(24);
   }
-  await toolbar.locator('.tile-settings > summary').click();
-  await expect(toolbar.locator('.tile-settings-body')).toBeVisible();
-  await toolbar.locator('.tile-settings > summary').click();
+  await toolbar.locator('.tile-settings-btn').click();
+  await expect(page.locator('.tile-settings-body')).toBeVisible();
+  await page.keyboard.press('Escape');
   // Confirming a removal widens the toolbar to the tile, so the question is legible.
   await toolbar.getByRole('button', { name: /^Remove / }).click();
   const confirm = note.locator('.tile-remove-confirm');

@@ -141,7 +141,7 @@ test('GA-2 Transform preview shows the inverted-Between warning and exclusion pr
   const layout={app:'dashboard-builder',version:1,tiles:[{id:'between-warning',type:'table',title:'Between warning',dataset:`query:${sourceId}`,x:0,y:0,w:8,h:7}]};
   await page.locator('#file-import').setInputFiles({name:'between-warning.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))});
   await page.locator('[gs-id="between-warning"] .tile-data-btn').click();
-  const dataPanel=page.locator('.data-popover:not(.wrangling-popover)');await dataPanel.getByRole('button',{name:'Transform',exact:true}).click();let editor=page.locator('.wrangling-popover');
+  const dataPanel=page.locator('.tile-inspector');await dataPanel.getByRole('button',{name:'Transform',exact:true}).click();let editor=page.locator('.inspector-wrangling');
   await editor.getByLabel('New transform operation').selectOption('between');await editor.getByRole('button',{name:'Add step'}).click();
   await editor.getByLabel('Step 1 column',{exact:true}).selectOption('amount');await editor.getByRole('spinbutton',{name:'Step 1 lower bound'}).fill('9');await editor.getByRole('spinbutton',{name:'Step 1 upper bound'}).fill('2');
   await editor.getByRole('button',{name:'Preview transforms'}).click();
@@ -158,7 +158,7 @@ test('GA-2 Between bounds use validated parameter pickers and offer no text para
   const layout={app:'dashboard-builder',version:1,parameters:[{name:'low',type:'number',value:2},{name:'high',type:'number',value:3},{name:'label',type:'text',value:'unused'}],tiles:[{id:'parameter-picker',type:'table',title:'Parameter picker',dataset:`query:${sourceId}`,x:0,y:0,w:8,h:7}]};
   await page.locator('#file-import').setInputFiles({name:'parameter-picker.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))});
   await page.locator('[gs-id="parameter-picker"] .tile-data-btn').click();
-  const dataPanel=page.locator('.data-popover:not(.wrangling-popover)');await dataPanel.getByRole('button',{name:'Transform',exact:true}).click();const editor=page.locator('.wrangling-popover');
+  const dataPanel=page.locator('.tile-inspector');await dataPanel.getByRole('button',{name:'Transform',exact:true}).click();const editor=page.locator('.inspector-wrangling');
   await editor.getByLabel('New transform operation').selectOption('between');await editor.getByRole('button',{name:'Add step'}).click();
   await editor.getByLabel('Step 1 lower bound kind',{exact:true}).selectOption('parameter');
   await editor.getByLabel('Step 1 lower bound parameter',{exact:true}).selectOption('low');
@@ -198,9 +198,9 @@ test('GA-2 bench #1 sales: build metrics, weekly/regional revenue, and top produ
   async function edit(tileId,configure) {
     const tile=page.locator(`.grid-stack-item[gs-id="${tileId}"]`);
     await tile.locator('.tile-data-btn').click();
-    const panel=page.locator('.data-popover:not(.wrangling-popover)');
+    const panel=page.locator('.tile-inspector');
     await panel.getByRole('button',{name:'Transform',exact:true}).click();
-    const editor=page.locator('.wrangling-popover');
+    const editor=page.locator('.inspector-wrangling');
     await configure(editor);
     await editor.getByRole('button',{name:'Preview transforms'}).click();
     await expect(editor.locator('.transform-preview')).toBeVisible();
@@ -261,7 +261,7 @@ test('GA-2 bench #2 support: ticket counts, median resolution, weekly counts, sa
   await expect(page.locator('#status')).toContainText('Imported');
   async function edit(tileId,configure) {
     const tile=page.locator(`.grid-stack-item[gs-id="${tileId}"]`);await tile.locator('.tile-data-btn').click();
-    const panel=page.locator('.data-popover:not(.wrangling-popover)');await panel.getByRole('button',{name:'Transform',exact:true}).click();let editor=page.locator('.wrangling-popover');
+    const panel=page.locator('.tile-inspector');await panel.getByRole('button',{name:'Transform',exact:true}).click();let editor=page.locator('.inspector-wrangling');
     await configure(editor);await editor.getByRole('button',{name:'Preview transforms'}).click();await expect(editor.locator('.transform-preview')).toBeVisible();
     await expect(editor.getByRole('button',{name:'Apply derived query to tile'})).toBeEnabled();await editor.getByRole('button',{name:'Apply derived query to tile'}).click();await expect(tile.locator('.db-data-table')).toBeVisible();
   }

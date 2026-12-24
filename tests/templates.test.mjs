@@ -162,7 +162,7 @@ test('CoC edition: declared dataset columns (used to fill pickers without buildi
   }
   for (const key of COC_EDITION_DATASET_KEYS) {
     assert.ok(Array.isArray(DATASETS[key]) && DATASETS[key].length > 0, key);
-    assert.match(DATASET_LABELS[key], /\([\d,]+\)$/, `${key} label carries its row count`);
+    assert.doesNotMatch(DATASET_LABELS[key], /\([\d,]+\)$/, `${key} label leaves the row count to the tile`);
   }
   // The microdata sits beside DATASETS, not in it: every DATASETS entry is loaded into DuckDB on the SQL panel's first open.
   const hmis = meridianHmis();

@@ -1,13 +1,9 @@
-import { toggleWranglingPopover } from "./dataWranglingPopover.js";
-import { focusDialog } from "./focus.js";
-import { createGuidanceCard } from "./guidance.js";
-import { anchorPopover } from "./anchoredPopover.js";
 import { createPreviewGate } from "../data/queryCoordinator.js";
 import { datasetVersion, listDatasets, subscribeDatasetChanges } from "../data/store.js";
-// Tile "Data" popover: three tabs — Samples (bundled datasets), Upload
-// (CSV/JSON file with column mapping), and SQL (DuckDB-WASM queries over all
-// registered tables). Appended to document.body with fixed positioning so
-// tile overflow never clips it. One popover open at a time.
+// The Tile Inspector's Data view: three tabs — Samples (bundled datasets),
+// Upload (CSV/JSON file with column mapping), and SQL (DuckDB-WASM queries over
+// all registered tables). Its Review view is the same SQL panel, laid out for
+// approving an imported query, so both share one editor, Run and Apply.
 
 import {
   TILE_TYPES,
@@ -31,66 +27,10 @@ import {
   queryUploadRefs
 } from "../data/sql.js";
 
-let releaseRevision = null;
-let releaseFocus = null;
-let releasePosition = null;
-let popEl = null;
-let popAnchor = null;
-
-export function closeDataPopover() {
-  if (popEl) {
-    releasePosition?.(); releasePosition = null;
-    releaseRevision?.(); releaseRevision = null;
-    releaseFocus?.(); releaseFocus = null;
-    popEl.remove();
-    popEl = null;
-    popAnchor = null;
-    document.removeEventListener("pointerdown", onDocPointerDown, true);
-    document.removeEventListener("keydown", onDocKeyDown);
-  }
-}
-
-function onDocPointerDown(e) {
-  if (!popEl) return;
-  // Anchor clicks are handled by the toggle in the button's own handler.
-  if (popAnchor && popAnchor.contains(e.target)) return;
-  if (!popEl.contains(e.target)) closeDataPopover();
-}
-
-function onDocKeyDown(e) {
-  if (e.key === "Escape") closeDataPopover();
-}
-
-export function toggleDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, onQuery, onDashboard, getParameters = () => [] }) {
-  if (popEl && popAnchor === anchor) {
-    closeDataPopover();
-    return;
-  }
-  closeDataPopover();
-  openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, onQuery, onDashboard, getParameters });
-}
-
-function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, onQuery, onDashboard, getParameters }) {
+export function createDataView({ type, meta, dashboard, onSample, onUpload, onQuery, onDashboard, getParameters = () => [], close, guidance, loadingExit }) {
   const entry = TILE_TYPES[type];
-  if (!entry) return;
-
   const pop = document.createElement("div");
-  pop.className = "data-popover";
-  pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", "Tile data");
-
-  // ── Header ──
-  const head = document.createElement("div");
-  head.className = "data-pop-head";
-  const title = document.createElement("span");
-  title.textContent = "Tile data";
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.className = "data-pop-close";
-  closeBtn.textContent = "×";
-  closeBtn.setAttribute("aria-label", "Close");
-  closeBtn.addEventListener("click", closeDataPopover);
-  head.append(title, closeBtn);
+  pop.className = "inspector-data";
 
   // ── Tabs ──
   const tabs = document.createElement("div");
@@ -107,19 +47,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   tabSql.type = "button";
   tabSql.className = "data-tab";
   tabSql.textContent = "SQL";
-  const tabPivot = document.createElement("button");
-  tabPivot.type = "button";
-  tabPivot.className = "data-tab";
-  tabPivot.textContent = "Group & summarize";
-  const tabFormula = document.createElement("button");
-  tabFormula.type = "button";
-  tabFormula.className = "data-tab";
-  tabFormula.textContent = "Calculated field";
-  tabPivot.addEventListener("click", () => { closeDataPopover(); toggleWranglingPopover({ anchor, type, meta, dashboard, initialTab: "pivot", getParameters, onQuery }); });
-  tabFormula.addEventListener("click", () => { closeDataPopover(); toggleWranglingPopover({ anchor, type, meta, dashboard, initialTab: "formula", getParameters, onQuery }); });
-  tabs.append(tabSamples, tabUpload, tabSql, tabPivot, tabFormula);
-  const tabTransform=document.createElement('button');tabTransform.type='button';tabTransform.className='data-tab';tabTransform.textContent='Transform';
-  tabTransform.addEventListener('click',()=>{closeDataPopover();toggleWranglingPopover({anchor,type,meta,dashboard,initialTab:'transform',getParameters,onQuery});});tabs.append(tabTransform);
+  tabs.append(tabSamples, tabUpload, tabSql);
 
   const panelSamples = document.createElement("div");
   panelSamples.className = "data-panel";
@@ -129,7 +57,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   const panelSql = document.createElement("div");
   panelSql.className = "data-panel";
   panelSql.hidden = true;
-  panelSql.append(createGuidanceCard("sql"));
+  const sqlGuidance = guidance("sql");
 
   const tabDefs = [
     ["samples", tabSamples, panelSamples],
@@ -138,8 +66,10 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   ];
   // The SQL tab has its own card, so this one steps aside there.
   const dataGuidance = document.createElement("div");
-  dataGuidance.append(createGuidanceCard("data"));
+  dataGuidance.append(guidance("data"));
+  let currentTab = "samples";
   function showTab(which) {
+    currentTab = which;
     dataGuidance.hidden = which === "sql";
     for (const [key, tab, panel] of tabDefs) {
       const active = key === which;
@@ -162,7 +92,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
     btn.textContent = `Dashboard default (${dashboard.name})`;
     btn.addEventListener("click", () => {
       onDashboard();
-      closeDataPopover();
+      close();
     });
     panelSamples.appendChild(btn);
   }
@@ -173,7 +103,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
     btn.textContent = DATASET_LABELS[key] || key;
     btn.addEventListener("click", () => {
       onSample(key);
-      closeDataPopover();
+      close();
     });
     panelSamples.appendChild(btn);
   }
@@ -460,7 +390,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
       const persisted = await persistDataset(id);
       if (!pop.isConnected) return;
       onUpload({ id, name: captured.fileName, persisted });
-      closeDataPopover();
+      close();
     } catch (error) {
       if (pop.isConnected) showError(error.message);
     } finally {
@@ -519,11 +449,10 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
     sqlInput.value = starterQuery(sampleTableName(key));
   }
   seedSqlInput();
-  if(qstate.chain) {
-    const note=document.createElement('p');note.className='data-sql-note';
-    note.textContent='This SQL is compiled from a transform chain. Edit its steps in Transform. Run here to review and approve the query.';
-    panelSql.append(note);
-  }
+  const chainNote=document.createElement('p');chainNote.className='data-sql-note';chainNote.hidden=!qstate.chain;
+  chainNote.textContent='This SQL is compiled from a transform chain. Edit its steps in Transform. Run here to review and approve the query.';
+  const provenance=document.createElement('p');provenance.className='inspector-provenance';
+  provenance.textContent='This query came from an imported file and has not run yet.';
 
   const sqlRunRow = document.createElement("div");
   sqlRunRow.className = "data-sql-runrow";
@@ -543,7 +472,8 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   sqlRetryBtn.hidden = true;
   const cancelRun = document.createElement("button"); cancelRun.type = "button"; cancelRun.className = "control-button"; cancelRun.textContent = "Discard running result";
   cancelRun.onclick = () => { previewGate.invalidate(); qApplyBtn.disabled = true; sqlStatus.textContent = "Result discarded; wait for execution to finish before running again."; };
-  sqlRunRow.append(runBtn, cancelRun, sqlStatus, sqlRetryBtn);
+  const exitLoading = loadingExit(); exitLoading.hidden = true;
+  sqlRunRow.append(runBtn, cancelRun, sqlStatus, exitLoading, sqlRetryBtn);
 
   const sqlError = document.createElement("div");
   sqlError.className = "data-error";
@@ -572,7 +502,38 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   qApplyBtn.disabled = true;
   qActions.appendChild(qApplyBtn);
 
-  panelSql.append(sqlTableWrap, sqlInput, sqlRunRow, sqlError, qMapWrap, qPreviewWrap, qActions);
+  const sqlResult = [sqlError, qMapWrap, qPreviewWrap, qActions];
+  panelSql.append(sqlGuidance, chainNote, sqlTableWrap, sqlInput, sqlRunRow, ...sqlResult);
+
+  const reviewHost = document.createElement("div");
+  reviewHost.hidden = true;
+  let reviewing = false;
+  /** Review leads with the query itself and Run; the SQL tab keeps its tools. */
+  function setReview(on) {
+    if (on !== reviewing) {
+      reviewing = on;
+      if (on) {
+        panelSql.replaceChildren(sqlInput, provenance, chainNote, sqlRunRow, ...sqlResult);
+        reviewHost.append(panelSql);
+      } else {
+        panelSql.replaceChildren(sqlGuidance, chainNote, sqlTableWrap, sqlInput, sqlRunRow, ...sqlResult);
+        sourceHost.append(panelSql);
+      }
+      panelSql.classList.toggle("inspector-review", on);
+      sourceHost.hidden = on;
+      reviewHost.hidden = !on;
+    }
+    if (on) {
+      panelSql.hidden = false;
+      // Show the whole query, up to a height that keeps Run in view.
+      sqlInput.style.height = "auto";
+      sqlInput.style.height = `${Math.min(sqlInput.scrollHeight + 4, window.innerHeight * 0.4)}px`;
+      ensureSqlReady();
+    } else {
+      sqlInput.style.height = "";
+      panelSql.hidden = currentTab !== "sql";
+    }
+  }
 
   function showSqlError(msg) {
     sqlError.textContent = msg;
@@ -624,6 +585,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
     sqlError.textContent = "";
     if (initialLoad) {
       runBtn.disabled = true;
+      exitLoading.hidden = false;
       sqlStatus.textContent = "Loading DuckDB…";
     }
 
@@ -651,6 +613,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
       return false;
     } finally {
       if (slowTimer != null) window.clearTimeout(slowTimer);
+      exitLoading.hidden = true;
       sqlReadyPromise = null;
     }
     })();
@@ -660,7 +623,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
   sqlRetryBtn.addEventListener("click", () => { ensureSqlReady(); });
 
   const previewGate = createPreviewGate(datasetVersion);
-  releaseRevision = subscribeDatasetChanges(() => { previewGate.invalidate(); qApplyBtn.disabled = true; sqlStatus.textContent = "Data changed — Run again"; });
+  const releaseRevision = subscribeDatasetChanges(() => { previewGate.invalidate(); qApplyBtn.disabled = true; sqlStatus.textContent = "Data changed — Run again"; });
   function markSqlDirty() {
     previewGate.invalidate();
     qApplyBtn.disabled = true;
@@ -794,6 +757,7 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
       qstate.rows = rows;
       qstate.mapping = qstate.chain?{...qstate.chain.outputMapping}:guessMapping(entry, columns);
       sqlStatus.textContent = `${rows.length.toLocaleString()} row${rows.length === 1 ? "" : "s"}`;
+      provenance.textContent = "This query came from an imported file. It has run here, but is not applied to the tile yet.";
       buildQueryMappingUI();
       sqlRunning = false;
       updateQueryPreview();
@@ -825,20 +789,15 @@ function openDataPopover({ anchor, type, meta, dashboard, onSample, onUpload, on
       mapping: { ...qstate.mapping }
     });
     onQuery({ id, name, persisted });
-    closeDataPopover();
+    close();
   });
+
+  const sourceHost = document.createElement("div");
+  sourceHost.append(dataGuidance, tabs, panelSamples, panelUpload, panelSql);
+  pop.append(sourceHost, reviewHost);
 
   // If this tile already runs a query, land on the SQL tab.
   if (isQueryRef(meta.dataset)) showTab("sql");
 
-  pop.append(head, dataGuidance, tabs, panelSamples, panelUpload, panelSql);
-  document.body.appendChild(pop);
-
-  // Position under the anchor, clamped to the viewport.
-  popEl = pop;
-  releaseFocus = focusDialog(pop,anchor);
-  popAnchor = anchor;
-  document.addEventListener("pointerdown", onDocPointerDown, true);
-  document.addEventListener("keydown", onDocKeyDown);
-  releasePosition = anchorPopover(pop, anchor);
+  return { element: pop, setReview, dispose: releaseRevision };
 }

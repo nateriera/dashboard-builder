@@ -20,7 +20,7 @@ async function openMappedUpload(page) {
     return still;
   }, { intervals: [200] }).toBe(true);
   await anchor.click();
-  const pop = page.getByRole('dialog', { name: 'Tile data', exact: true });
+  const pop = page.getByRole('dialog', { name: 'Tile inspector', exact: true });
   await pop.getByRole('button', { name: 'Upload', exact: true }).click();
   await pop.locator('.data-drop input').setInputFiles({
     name: 'visits.csv', mimeType: 'text/csv',
@@ -32,7 +32,7 @@ async function openMappedUpload(page) {
   return { anchor, pop };
 }
 
-const distanceFromBottom = pop => pop.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+const distanceFromBottom = pop => pop.locator('.inspector-body').evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
 
 async function wheelToBottom(page, pop) {
   const box = await pop.boundingBox();
@@ -46,12 +46,14 @@ async function wheelToBottom(page, pop) {
 // Fully inside the popup's visible area, and the topmost element at its centre.
 const reachable = select => select.evaluate(el => {
   const r = el.getBoundingClientRect();
-  const p = el.closest('.data-popover').getBoundingClientRect();
+  const p = el.closest('.inspector-body').getBoundingClientRect();
   return r.top >= p.top && r.bottom <= p.bottom
     && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
 });
 
-for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }]) {
+// The drawer is tall enough at laptop heights to need no scrolling, so these
+// use short windows, where it does.
+for (const viewport of [{ width: 1440, height: 480 }, { width: 1366, height: 440 }]) {
   test(`#69: X and Value column inputs can be scrolled to and used at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const { pop } = await openMappedUpload(page);
@@ -85,13 +87,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768
   });
 }
 
-test('#69: the popup still follows its tile on page scroll and stays inside a resized window', async ({ page }) => {
+test('#69: the drawer stays put on page scroll and stays inside a resized window', async ({ page }) => {
   const { anchor, pop } = await openMappedUpload(page);
-  const offset = async () => {
-    const a = await anchor.boundingBox(), p = await pop.boundingBox();
-    return Math.min(Math.abs(p.y - (a.y + a.height + 6)), Math.abs(a.y - 6 - (p.y + p.height)));
-  };
-  await expect.poll(offset).toBeLessThanOrEqual(1);
+  const box = await pop.boundingBox();
+  const header = await page.locator('#app-header').boundingBox();
+  expect(Math.abs(box.y - (header.y + header.height))).toBeLessThanOrEqual(1);
   const before = (await anchor.boundingBox()).y;
   await anchor.evaluate(el => {
     let node = el.parentElement;
@@ -100,10 +100,10 @@ test('#69: the popup still follows its tile on page scroll and stays inside a re
     scroller.scrollTop += scroller.scrollTop >= 60 ? -60 : 60;
   });
   await expect.poll(async () => Math.abs((await anchor.boundingBox()).y - before)).toBeGreaterThan(30);
-  await expect.poll(offset).toBeLessThanOrEqual(1);
+  expect(await pop.boundingBox()).toEqual(box);
   await page.setViewportSize({ width: 1200, height: 700 });
   await expect.poll(() => pop.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    return r.top >= 7 && r.bottom <= innerHeight - 7 && r.left >= 7 && r.right <= innerWidth - 7;
+    const r = el.getBoundingClientRect(), bar = document.querySelector('#app-header').getBoundingClientRect();
+    return Math.abs(r.top - bar.bottom) <= 1 && r.bottom === innerHeight && r.left >= 7 && r.right === innerWidth;
   })).toBe(true);
 });

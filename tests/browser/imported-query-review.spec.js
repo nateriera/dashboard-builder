@@ -120,9 +120,9 @@ test('T1: imported queries stay blocked through page/filter/parameter changes, e
   await expect(page.locator('.data-sql-run')).toBeEnabled({timeout:90000});
   await expectNoExecution(page);
   await page.getByRole('button', {name:'Group & summarize', exact:true}).click();
-  await expect(page.locator('.wrangling-popover [role="alert"]').first()).toContainText('Run it, then Apply');
+  await expect(page.locator('.inspector-wrangling [role="alert"]').first()).toContainText('Run it, then Apply');
   await expectNoExecution(page);
-  await page.locator('.wrangling-popover').getByRole('button', {name:'Close', exact:true}).click();
+  await page.locator('.tile-inspector').getByRole('button', {name:'Close', exact:true}).click();
   await active.getByRole('button', {name:'Review query', exact:true}).click();
   await expect(page.locator('.data-sql-run')).toBeEnabled();
   await page.locator('.data-sql-run').click();
@@ -148,6 +148,66 @@ test('T1: imported queries stay blocked through page/filter/parameter changes, e
   expect(trusted[0].sql).toBe(querySql);
   await page.getByRole('tab',{name:'Detail',exact:true}).click();
   await expectReview(page.locator('.grid-stack-item[gs-id="inactive-query"]'));
+});
+
+// A long imported query must not push Run out of the first view.
+const longSql = `SELECT label, value FROM (VALUES ('North',12),('South',30)) AS t(label,value)\nWHERE ${Array.from({length:60},(_,i)=>`value <> ${1000+i}`).join('\n  AND ')}`;
+async function importReviewBoard(page, sql) {
+  await ready(page);
+  const board = {...scenario,filters:[],pages:[{id:'overview',name:'Overview'}],tiles:[{...tile('active-query','overview'),w:4}],
+    queries:{'imported-sales':{...scenario.queries['imported-sales'],sql,dependencies:[]}}};
+  await page.locator('#file-import').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(board))});
+  await expect(page.locator('#status')).toContainText('Imported');
+  return page.locator('.grid-stack-item[gs-id="active-query"]');
+}
+
+test('tile inspector: six views open from the tile and from each other without the drawer closing', async ({page}) => {
+  await page.setViewportSize({width:1600,height:900});
+  const active = await importReviewBoard(page, longSql);
+  const drawer = page.getByRole('dialog',{name:'Tile inspector'});
+  const current = drawer.locator('.inspector-view[aria-current]');
+  for (const [control,view] of [['.tile-data-btn','Data'],['.tile-settings-btn','Chart settings'],['.tile-query-review button','Review']]) {
+    await active.locator(control).click();
+    await expect(current).toHaveText(view);
+    await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
+  }
+  await active.locator('.tile-data-btn').click();
+  await drawer.evaluate(el => { el.dataset.sameDrawer = 'yes'; });
+  const views = ['Data','Group & summarize','Calculated field','Transform','Chart settings','Review'];
+  await expect(drawer.locator('.inspector-view')).toHaveText(views);
+  for (const from of views) for (const to of views) {
+    if (from === to) continue;
+    await drawer.getByRole('button',{name:from,exact:true}).click();
+    await drawer.getByRole('button',{name:to,exact:true}).click();
+    await expect(current).toHaveText(to);
+    await expect(drawer.locator('.inspector-body > :visible')).toHaveCount(1);
+  }
+  // The tile's own controls move the open drawer too.
+  for (const [control,view] of [['.tile-data-btn','Data'],['.tile-settings-btn','Chart settings'],['.tile-query-review button','Review']]) {
+    await active.locator(control).click();
+    await expect(current).toHaveText(view);
+  }
+  await expect(drawer).toHaveAttribute('data-same-drawer','yes');
+});
+
+test('tile inspector: an imported query goes from Review through Run and Apply with Run in the first view', async ({page}) => {
+  await page.setViewportSize({width:1280,height:800});
+  const active = await importReviewBoard(page, longSql);
+  await active.getByRole('button',{name:'Review query',exact:true}).click();
+  const drawer = page.getByRole('dialog',{name:'Tile inspector'}), run = drawer.getByRole('button',{name:'Run',exact:true});
+  await expect(drawer.getByLabel('SQL query',{exact:true})).toHaveValue(longSql);
+  await expect(drawer.getByText('This query came from an imported file and has not run yet.')).toBeVisible();
+  await expect(drawer.locator('.surface-guidance:visible')).toHaveCount(0);
+  await expect(run).toBeEnabled({timeout:90000});
+  expect(await drawer.locator('.inspector-body').evaluate(el => el.scrollTop)).toBe(0);
+  await expect(run).toBeInViewport({ratio:1});
+  await run.click();
+  await expect(drawer.locator('.data-sql-status')).toHaveText('2 rows',{timeout:90000});
+  await drawer.getByRole('button',{name:'Apply to tile',exact:true}).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(active.locator('.db-data-table tbody tr')).toHaveCount(2);
+  await expect(active.locator('.tile-data-btn')).toBeFocused();
 });
 
 acceptImportConfirmation(test);

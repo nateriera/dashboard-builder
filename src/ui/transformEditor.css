@@ -11,8 +11,5 @@
 .transform-warning { margin: 0; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--white)); border-radius: 6px; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--white)); font-size: 12px; }
 .db-histogram-degenerate { margin: 3px 8px 0; color: var(--slate-500); font-size: 11px; text-align: center; }
 @media (max-width: 540px) { .transform-aggregate { grid-template-columns: 1fr; } }
-.data-popover > .data-tabs { flex-wrap: wrap; }
-/* Both classes: style.css scopes .data-popover, and a scoped rule wins a tie. */
-.data-popover.wrangling-popover { width: min(560px, calc(100vw - 16px)); }
-/* Paper's wider panel padding leaves 460px here; keep the recipe row inside it. */
-@media (min-width: 621px) { .wrangling-popover .wrangle-recipes { grid-template-columns: minmax(140px, 1fr) auto auto minmax(120px, 1fr) auto; } }
+/* The inspector's panel padding leaves 460px here; keep the recipe row inside it. */
+@media (min-width: 621px) { .inspector-wrangling .wrangle-recipes { grid-template-columns: minmax(140px, 1fr) auto auto minmax(120px, 1fr) auto; } }

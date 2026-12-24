@@ -1197,14 +1197,13 @@ body.present .tile-toolbar { display: none; }
 }
 @media (max-width: 700px) { #palette { flex-basis: 160px; } .header-actions button { padding: var(--space-4-6); } }
 
-/* One compact heading and a disclosure for secondary controls. */
-.tile-settings { position: relative; flex: 0 0 auto; cursor: default; }
-.tile-settings summary { cursor: pointer; font-size: 12px; }
-.tile-settings-body { position: absolute; right: 0; top: 28px; z-index: 20; width: 260px; padding: 16px; display: grid; gap: 12px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-panel); box-shadow: var(--card-shadow); }
-.tile-settings .tile-control { display: grid; white-space: normal; }
-.tile-settings input[type=text] { width: 100%; min-width: 0; }
-.tile-settings select, .tile-settings input[type=number] { width: 100%; min-width: 0; }
-.tile-settings .tile-control-textarea textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; }
+/* The chart controls, in the Tile Inspector. */
+.tile-settings-body { padding: 16px; display: grid; gap: 12px; }
+.tile-settings-body[hidden] { display: none; }
+.tile-settings-body .tile-control { display: grid; white-space: normal; }
+.tile-settings-body input[type=text] { width: 100%; min-width: 0; }
+.tile-settings-body select, .tile-settings-body input[type=number] { width: 100%; min-width: 0; }
+.tile-settings-body .tile-control-textarea textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; }
 .tile-title { flex-basis: 100px; }
 .tile-data-btn { flex: 0 1 auto; min-width: 48px; max-width: 150px; }
 .export-tile .db-card { margin: 0; padding: 16px; border: 0; box-shadow: none; }
@@ -1472,8 +1471,12 @@ body.present #page-tabs { display: none; }
 .palette-guidance ul, .surface-guidance ul { margin: 0 0 8px; padding-left: 18px; color: var(--slate-600); font-size: 12px; }
 .palette-guidance li + li, .surface-guidance li + li { margin-top: 5px; }
 /* A card above a panel lines up with the tab strip; a grid parent spaces its own. */
-.data-popover > div:not(.data-panel) > .surface-guidance { margin: 12px 12px 0; }
-.wrangling-popover > div:not(.data-panel) > .surface-guidance { margin-bottom: 12px; }
+.inspector-body div:not(.data-panel, .tile-settings-body) > .surface-guidance { margin: 12px 12px 0; }
+.guidance-folded { display: flow-root; padding: 8px 12px; }
+.guidance-folded > h3 { display: inline; font-size: 14px; }
+.guidance-folded > h3 + button { float: right; padding: 2px 8px; font-size: 12px; }
+.guidance-folded > ul { clear: both; padding-top: 8px; }
+.guidance-folded[hidden], .guidance-folded > [hidden] { display: none; }
 .share-modal-panel > .surface-guidance, .tile-settings-body > .surface-guidance { margin: 0; }
 .palette-guidance button, .surface-guidance button, #btn-add-chart, .grid-guidance-card button { border: 1px solid var(--border-control); border-radius: 6px; padding: 5px 10px; background: var(--bg-surface); color: var(--ink); font: inherit; cursor: pointer; }
 #btn-add-chart { display: none; margin: 0 0 10px; }
@@ -1502,8 +1505,7 @@ body.present .grid-cell-guides { display: none !important; }
 .tile-toolbar { display: grid; gap: 4px; padding: 4px 12px; cursor: grab; }
 .tile-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tile-title-row .tile-title { flex: 1 1 auto; }
-.tile-title-row .tile-settings { flex: 0 0 auto; }
-.tile-settings > summary { padding: 4px 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); color: var(--slate-600); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.tile-settings-btn { padding: 4px 8px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); color: var(--slate-600); font-size: 12px; cursor: pointer; white-space: nowrap; }
 .tile-remove { padding: 4px 8px; border: 1px solid var(--slate-200); background: var(--white); color: var(--slate-600); font-size: 12px; white-space: nowrap; }
 .tile-remove:hover { border-color: var(--danger); }
 /* UX-5: keep tile arrangement discoverable and show the active keyboard target. */
@@ -1540,19 +1542,19 @@ body.present .grid-cell-guides { display: none !important; }
 .tile-toolbar { gap: 3px; padding: 4px 10px; }
 .tile-title-row { flex-wrap: nowrap; gap: 6px; }
 .tile-title-row .tile-title { min-width: 48px; }
-.tile-arrange-btn, .tile-settings > summary, .tile-remove { white-space: nowrap; flex: 0 0 auto; }
+.tile-arrange-btn, .tile-settings-btn, .tile-remove { white-space: nowrap; flex: 0 0 auto; }
 .tile-arrange-btn .tl-short, .tile-arrange-btn .tl-glyph,
-.tile-settings > summary .tl-short, .tile-settings > summary .tl-glyph,
+.tile-settings-btn .tl-short, .tile-settings-btn .tl-glyph,
 .tile-remove .tl-short, .tile-remove .tl-glyph { display: none; }
 @container tile (max-width: 440px) {
-  .tile-arrange-btn .tl-full, .tile-settings > summary .tl-full, .tile-remove .tl-full { display: none; }
-  .tile-arrange-btn .tl-short, .tile-settings > summary .tl-short, .tile-remove .tl-short { display: inline; }
+  .tile-arrange-btn .tl-full, .tile-settings-btn .tl-full, .tile-remove .tl-full { display: none; }
+  .tile-arrange-btn .tl-short, .tile-settings-btn .tl-short, .tile-remove .tl-short { display: inline; }
 }
 @container tile (max-width: 300px) {
-  .tile-arrange-btn .tl-short, .tile-settings > summary .tl-short, .tile-remove .tl-short { display: none; }
-  .tile-arrange-btn .tl-glyph, .tile-settings > summary .tl-glyph, .tile-remove .tl-glyph { display: inline; }
+  .tile-arrange-btn .tl-short, .tile-settings-btn .tl-short, .tile-remove .tl-short { display: none; }
+  .tile-arrange-btn .tl-glyph, .tile-settings-btn .tl-glyph, .tile-remove .tl-glyph { display: inline; }
   .tile-title-row { gap: 4px; }
-  .tile-arrange-btn, .tile-settings > summary, .tile-remove { padding-inline: 6px; }
+  .tile-arrange-btn, .tile-settings-btn, .tile-remove { padding-inline: 6px; }
   /* The caption stays for screen readers; the dataset name keeps the line. */
   .tile-data-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -1706,9 +1708,9 @@ body:not(.present) .tile-note { --note-toolbar-w: 100px; --note-toolbar-h: 28px;
 body:not(.present) .tile-note > .tile-toolbar { position: absolute; top: 0; right: var(--note-toolbar-inset); z-index: 3; width: var(--note-toolbar-w); height: var(--note-toolbar-h); padding: 2px 4px; align-content: center; border: 1px solid var(--slate-200); border-top: 0; border-radius: 0 0 8px 8px; }
 body:not(.present) .tile-note > .tile-toolbar:has(.tile-remove-confirm) { left: 0; right: 0; width: auto; border-inline: 0; border-radius: 0; }
 body:not(.present) .tile-note .tile-title-row { justify-content: flex-end; gap: 4px; }
-body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings > summary, .tile-remove) { height: 24px; min-height: 24px; min-width: 24px; padding: 0 6px; line-height: 22px; text-align: center; }
-body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings > summary, .tile-remove) :is(.tl-full, .tl-short) { display: none; }
-body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings > summary, .tile-remove) .tl-glyph { display: inline; }
+body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) { height: 24px; min-height: 24px; min-width: 24px; padding: 0 6px; line-height: 22px; text-align: center; }
+body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) :is(.tl-full, .tl-short) { display: none; }
+body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) .tl-glyph { display: inline; }
 body:not(.present) .tile-note .db-annotation { font-size: 13px; line-height: 1.35; padding: 2px 4px; }
 body:not(.present) .tile-note .db-annotation::before { content: ""; float: right; width: calc(var(--note-toolbar-w) + var(--note-toolbar-inset) + 4px); height: var(--note-toolbar-h); }
 
@@ -1744,10 +1746,6 @@ body.present .canvas-controls { display: none; }
 #page-tabs button[aria-selected="true"], #page-tabs button.active { background: var(--dusk); color: var(--white); font-weight: 600; }
 #page-tabs button[aria-selected="true"]:hover, #page-tabs button.active:hover { background: var(--primary-hover); }
 
-/* Popover tabs, every theme: six in a 3 x 2 grid for tile data, two in one
-   row for filters. Two grid labels are wider than a column, so labels wrap. */
-.data-popover:not(.dashboard-filters-popover, .wrangling-popover) > .data-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
-.data-popover:not(.dashboard-filters-popover, .wrangling-popover) > .data-tabs > .data-tab { white-space: normal; }
 .dashboard-filters-popover .data-tabs { gap: 4px; }
 .dashboard-filters-popover .data-tab { padding: 8px 8px; }
 
@@ -1758,6 +1756,23 @@ body.present .canvas-controls { display: none; }
 /* Parameter editor, consumer warning and filter status, every theme. */
 /* The filters popover keeps its own, shorter cap. */
 .data-popover:not(.dashboard-filters-popover) { max-height: calc(100vh - 16px); overflow: auto; }
+
+/* Tile Inspector: a full-height drawer under the header (its top is set in
+   script). The head and the view list stay put; only the open view scrolls. */
+.data-popover.tile-inspector { visibility: visible; display: flex; flex-direction: column; right: 0; bottom: 0; width: min(560px, calc(100vw - 16px)); max-height: none; overflow: hidden; border-width: 1px 0 0 1px; border-radius: var(--radius-panel) 0 0 0; }
+.tile-inspector > .data-pop-head { flex: 0 0 auto; gap: 12px; white-space: nowrap; }
+.inspector-tile-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--slate-600); font-family: var(--font-body); font-size: 12px; letter-spacing: 0; }
+.inspector-views { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--slate-200); background: var(--paper); }
+.inspector-view { min-height: 28px; padding: 4px 7px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: 500 12px var(--font-body); white-space: nowrap; cursor: pointer; }
+.inspector-view:hover { background: color-mix(in srgb, var(--ink) 8%, var(--white)); }
+.inspector-view[aria-current] { border-color: var(--dusk); background: var(--dusk); color: var(--white); font-weight: 600; }
+.inspector-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.inspector-wrangling .data-panel { border-top: 0; }
+.inspector-review { border-top: 0; }
+.inspector-provenance { margin: 8px 0; color: var(--ink); font-weight: 600; }
+.inspector-loading-exit { margin-top: 8px; }
+.data-sql-runrow > .inspector-loading-exit { margin-top: 0; }
+.inspector-loading-exit[hidden] { display: none; }
 .dashboard-parameter { font-size: 14px; }
 .parameter-example { font-size: 12px; }
 .dashboard-parameter .parameter-type, .dashboard-parameter .parameter-binding-editor select, .dashboard-parameter .parameter-source-controls select, .parameter-detach-consumers { padding: 6px 8px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; }
@@ -1812,11 +1827,11 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .
   color: var(--ink);
   font: 12px var(--font-body);
 }
-.wrangling-popover .data-panel > .control-button,
+.inspector-wrangling .data-panel > .control-button,
 .wrangle-list :is(.control-button, .control-field),
 .wrangle-column-list .control-button { margin: 2px 4px 2px 0; }
 .wrangle-recipes .control-button { padding-inline: 6px; }
-.tile-remove, .tile-arrange-btn, .chart-data th button { min-height: 24px; }
+.tile-remove, .tile-arrange-btn, .tile-settings-btn, .chart-data th button { min-height: 24px; }
 /* The ring is the focus indicator for HTML controls in every theme. SVG marks
    cannot draw a box shadow, so the chart kit's own focus rules still apply. */
 :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible:not(svg *) { outline: none; }

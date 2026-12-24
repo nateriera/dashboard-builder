@@ -20,6 +20,10 @@ const envelope = tiles => ({
   defaultDataset: { kind: 'samples' }, tiles
 });
 
+// Chart settings live in the Tile Inspector, which covers part of the board.
+const settingsOf = page => page.locator('.tile-settings-body');
+const closeInspector = page => page.locator('.tile-inspector').getByRole('button', { name: 'Close', exact: true }).click();
+
 async function ready(page) {
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
@@ -322,13 +326,15 @@ test('Desktop parity: target charts can filter, highlight, or ignore incoming se
   await importJSON(page,envelope([tile('source','bar','categorical',0),tile('target','bar','categorical',16)]));
   const source=page.locator('.grid-stack-item[gs-id="source"]');
   const target=page.locator('.grid-stack-item[gs-id="target"]');
-  await target.locator('.tile-settings summary').click();
-  await target.getByLabel('Incoming cross-filter behavior').selectOption('highlight');
+  await target.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Incoming cross-filter behavior').selectOption('highlight');
+  await closeInspector(page);
   await source.locator('.tile-chart svg [aria-label^="Category: "]').first().click();
   await expect(target.locator('.chart-data summary')).toContainText('(8 rows)');
   await expect(target.locator('.tile-chart svg a[data-crossfilter-selected="true"]')).toHaveCount(1);
   await expect(target.locator('.tile-chart svg a[data-crossfilter-selected="false"]').first()).toBeVisible();
-  await target.getByLabel('Incoming cross-filter behavior').selectOption('none');
+  await target.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Incoming cross-filter behavior').selectOption('none');
   await expect(target.locator('.chart-data summary')).toContainText('(8 rows)');
   await expect(target.locator('.tile-chart svg [data-crossfilter-selected]')).toHaveCount(0);
 });
@@ -345,9 +351,10 @@ test('Desktop parity: explicit field mapping highlights differently named chart 
   };
   await importJSON(page,data);
   const source=page.locator('.grid-stack-item[gs-id="source"]'),target=page.locator('.grid-stack-item[gs-id="target"]');
-  await target.locator('.tile-settings summary').click();
-  await target.getByLabel('Incoming cross-filter behavior').selectOption('highlight');
-  await target.getByLabel('Highlight mapping from label').selectOption('group');
+  await target.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Incoming cross-filter behavior').selectOption('highlight');
+  await settingsOf(page).getByLabel('Highlight mapping from label').selectOption('group');
+  await closeInspector(page);
   await source.locator('.tile-chart svg [aria-label^="Category: Housing"]').click();
   await expect(target.locator('.tile-chart svg a[data-crossfilter-selected="true"]')).toHaveCount(1);
   await expect(target.locator('.tile-chart svg a[data-crossfilter-selected="false"]')).toHaveCount(1);
@@ -369,9 +376,9 @@ test('Desktop parity: mark clicks can filter charts or inspect records independe
   await importJSON(page,envelope([tile('source','bar','categorical',0),tile('target','bar','categorical',16)]));
   const source=page.locator('.grid-stack-item[gs-id="source"]');
   const target=page.locator('.grid-stack-item[gs-id="target"]');
-  await source.locator('.tile-settings summary').click();
-  await source.getByLabel('Mark click action').selectOption('inspect-only');
-  await source.locator('.tile-settings summary').click();
+  await source.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Mark click action').selectOption('inspect-only');
+  await closeInspector(page);
   await source.locator('.tile-chart svg [aria-label^="Category: "]').first().click();
   const inspect=source.getByRole('button',{name:'Inspect 1 selected record'});
   await expect(inspect).toBeVisible();
@@ -387,9 +394,9 @@ test('Desktop parity: mark clicks can filter charts or inspect records independe
   await source.locator('.chart-drillthrough [aria-label="Sort by value"]').click();
   await expect(source.locator('.chart-drillthrough [aria-label="Rows per page"]')).toHaveValue('100');
   await expect(target.locator('.chart-data summary')).toContainText('(8 rows)');
-  await source.locator('.tile-settings summary').click();
-  await source.getByLabel('Mark click action').selectOption('filter-only');
-  await source.locator('.tile-settings summary').click();
+  await source.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Mark click action').selectOption('filter-only');
+  await closeInspector(page);
   await source.locator('.tile-chart svg [aria-label^="Category: "]').first().click();
   await expect(target.locator('.chart-data summary')).toContainText('(1 rows)');
   await expect(source.locator('.chart-drillthrough')).toHaveCount(0);
@@ -410,9 +417,10 @@ test('Desktop parity: date range controls filter a tile and chart type switching
   await expect(chart.locator('.chart-data:not(.chart-drillthrough) summary')).toContainText('(4 rows)');
   await page.locator('#btn-filters').click();
 
-  await chart.locator('.tile-settings summary').click();
-  await chart.getByLabel('Chart type').selectOption('area');
+  await chart.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Chart type').selectOption('area');
   await expect(chart.locator('.chart-data:not(.chart-drillthrough) summary')).toContainText('(4 rows)');
+  await closeInspector(page);
   await clickHeaderAction(page, '#btn-save');
   await expect(page.locator('#status')).toContainText('Changes saved in this browser');
   await page.reload();
@@ -566,15 +574,15 @@ test('Phase 2 reference lines render zero and negative values with a label', asy
   await importJSON(page, envelope([tile('reference-target', 'bar', 'categorical', 0, { referenceValue: 0, referenceLabel: 'Target' })]));
   const tileEl = page.locator('.grid-stack-item[gs-id="reference-target"]');
   await expect(tileEl.locator('.tile-chart svg').last()).toContainText('Target');
-  await tileEl.locator('details.tile-settings > summary').click();
-  const reference = tileEl.getByLabel('Reference value');
+  await tileEl.locator('.tile-settings-btn').click();
+  const reference = settingsOf(page).getByLabel('Reference value');
   await reference.fill('-5');
   await reference.press('Tab');
   await expect(tileEl.locator('.tile-chart svg').last()).toContainText('Target');
   await expect(tileEl.locator('.tile-chart svg [stroke-dasharray="5,4"]')).toHaveCount(1);
   await reference.fill('6500');
   await reference.press('Tab');
-  await tileEl.locator('details.tile-settings > summary').click();
+  await closeInspector(page);
   await fs.mkdir('docs/screenshots/phase2', { recursive: true });
   await tileEl.screenshot({ path: 'docs/screenshots/phase2/reference-line.png' });
 });
@@ -593,13 +601,13 @@ test('Phase 2 sort then top-N keeps the selected categories and whole stacked gr
   const ascending = await bar.locator('.chart-data tbody tr').evaluateAll(rows => rows.map(row => row.cells[0].textContent));
   expect(ascending).toEqual(['Other', 'Legal aid', 'Childcare']);
 
-  await bar.locator('details.tile-settings > summary').click();
-  await bar.getByLabel('Sort',{exact:true}).selectOption('desc');
-  const topN = bar.getByLabel('Show top N categories');
+  await bar.locator('.tile-settings-btn').click();
+  await settingsOf(page).getByLabel('Sort',{exact:true}).selectOption('desc');
+  const topN = settingsOf(page).getByLabel('Show top N categories');
   await topN.fill('2');
   await topN.press('Tab');
   await expect(bar.locator('.chart-data summary')).toContainText('(2 rows)');
-  await bar.locator('details.tile-settings > summary').click();
+  await closeInspector(page);
   await bar.locator('.chart-data summary').click();
   await expect(bar.locator('.chart-data tbody tr')).toHaveCount(2);
   const descending = await bar.locator('.chart-data tbody tr').evaluateAll(rows => rows.map(row => row.cells[0].textContent));

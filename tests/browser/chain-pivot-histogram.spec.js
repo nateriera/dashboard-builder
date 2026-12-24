@@ -49,8 +49,8 @@ test('GB-2 Pivot refuses a 25th category before output execution and shows the r
   await page.locator('#file-import').setInputFiles({name:'pivot-limit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))});
   await expect(page.locator('#status')).toContainText('Imported');
   await page.locator('.tile-data-btn').click();
-  await page.locator('.data-popover:not(.wrangling-popover)').getByRole('button',{name:'Transform',exact:true}).click();
-  const editor=page.locator('.wrangling-popover');
+  await page.locator('.tile-inspector').getByRole('button',{name:'Transform',exact:true}).click();
+  const editor=page.locator('.inspector-wrangling');
   await editor.getByLabel('Source order',{exact:true}).selectOption('columns');
   await editor.getByLabel('Source order fields',{exact:true}).selectOption(['sequence']);
   await editor.getByLabel('New transform operation').selectOption('pivot');
@@ -134,9 +134,9 @@ test('GB-2 Gate B bench #8 builds Bucket(day), MovingAvg(7), Pivot, and Top(5) t
   async function edit(tileId,configure) {
     const tile=page.locator(`.grid-stack-item[gs-id="${tileId}"]`);
     await tile.locator('.tile-data-btn').click();
-    const data=page.locator('.data-popover:not(.wrangling-popover)');
+    const data=page.locator('.tile-inspector');
     await data.getByRole('button',{name:'Transform',exact:true}).click();
-    const editor=page.locator('.wrangling-popover');
+    const editor=page.locator('.inspector-wrangling');
     await configure(editor);
     await editor.getByRole('button',{name:'Preview transforms'}).click();
     await expect(editor.locator('.transform-preview')).toBeVisible();
@@ -186,8 +186,8 @@ test('GB-2 Gate B bench #5 builds parameter-filtered Histogram and Stats tiles t
   async function edit(tileId,configure) {
     const tile=page.locator(`.grid-stack-item[gs-id="${tileId}"]`);
     await tile.locator('.tile-data-btn').click();
-    const data=page.locator('.data-popover:not(.wrangling-popover)');await data.getByRole('button',{name:'Transform',exact:true}).click();
-    const editor=page.locator('.wrangling-popover');await configure(editor);
+    const data=page.locator('.tile-inspector');await data.getByRole('button',{name:'Transform',exact:true}).click();
+    const editor=page.locator('.inspector-wrangling');await configure(editor);
     await editor.getByRole('button',{name:'Preview transforms'}).click();await expect(editor.locator('.transform-preview')).toBeVisible();
     await expect(editor.getByRole('button',{name:'Apply derived query to tile'})).toBeEnabled();await editor.getByRole('button',{name:'Apply derived query to tile'}).click();
     return tile;

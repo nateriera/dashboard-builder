@@ -646,20 +646,21 @@ const MERIDIAN_FILES = { ...meridianCoc, ...meridianBh, ...meridianUds, ...merid
 export const MERIDIAN_DATASETS = Object.freeze(defineCocEdition({ ...MERIDIAN_FILES }, COC_EDITION_DATASET_KEYS, (key) => cocEditionData().datasets[key]));
 export const DATASETS = defineCocEdition({ categorical, timeseries, scatter, kpis, states, facets, stacked, boxdata, heatmap, treemap, ...MERIDIAN_FILES }, COC_EDITION_DATASET_KEYS, (key) => cocEditionData().datasets[key]);
 
+// Names only: the tile's data label adds the row count when it renders.
 export const DATASET_LABELS = {
-  categorical: "Categories (8)",
-  timeseries: "Monthly series (2)",
-  scatter: "Scatter points (24)",
-  kpis: "KPI cards (4)",
-  states: "States — sample values (51)",
-  facets: "Facets — 3 groups × 5 categories (15)",
-  stacked: "Segment totals — 3 series × 8 categories (24)",
-  boxdata: "Distribution groups — 4 × 30 values (120)",
-  heatmap: "Service matrix — 6 × 5 cells (30)",
-  treemap: "Program hierarchy — 4 groups (12)",
-  ...Object.fromEntries(Object.keys(MERIDIAN_FILES).map((key) => [key, `${meridianLabels[key] || key} (${MERIDIAN_FILES[key].length})`]))
+  categorical: "Categories",
+  timeseries: "Monthly series",
+  scatter: "Scatter points",
+  kpis: "KPI cards",
+  states: "States — sample values",
+  facets: "Facets — 3 groups × 5 categories",
+  stacked: "Segment totals — 3 series × 8 categories",
+  boxdata: "Distribution groups — 4 × 30 values",
+  heatmap: "Service matrix — 6 × 5 cells",
+  treemap: "Program hierarchy — 4 groups",
+  ...Object.fromEntries(Object.keys(MERIDIAN_FILES).map((key) => [key, meridianLabels[key] || key]))
 };
-defineCocEdition(DATASET_LABELS, COC_EDITION_DATASET_KEYS, (key) => `${COC_EDITION_LABELS[key]} (${cocEditionData().datasets[key].length.toLocaleString("en-US")})`);
+defineCocEdition(DATASET_LABELS, COC_EDITION_DATASET_KEYS, (key) => COC_EDITION_LABELS[key]);
 
 const sortControls = [{ type: "select", key: "sort", label: "Sort", default: "desc", options: [["desc", "Descending"], ["asc", "Ascending"], ["data", "Data order"]] }];
 const topNControls = [{ type: "number", key: "topN", label: "Show top N categories", min: 1, max: 100, step: 1, default: "", allowEmpty: true }];

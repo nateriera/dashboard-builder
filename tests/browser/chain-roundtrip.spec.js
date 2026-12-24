@@ -65,7 +65,7 @@ test('GA-1: saved chain survives reload, HTML import, review and re-edit without
     await imported.locator('.tile-data-btn').click();
     await imported.getByRole('button',{name:'Transform',exact:true}).click();
     await expect(imported.locator('.transform-panel [role="alert"]')).toContainText('Run it, then Apply');
-    await imported.locator('.wrangling-popover').getByRole('button',{name:'Close',exact:true}).click();
+    await imported.locator('.tile-inspector').getByRole('button',{name:'Close',exact:true}).click();
     expect((await imported.evaluate(async id=>(await import('/src/data/queries.js')).getQuery(id),id)).trusted).toBe(false);
     await clickHeaderAction(imported,'#btn-save');await imported.reload();
     await expect(imported.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
@@ -78,7 +78,7 @@ test('GA-1: saved chain survives reload, HTML import, review and re-edit without
     await expect(tile.locator('.db-data-table')).toContainText('6');
     await tile.locator('.tile-data-btn').click();
     await imported.getByRole('button',{name:'Transform',exact:true}).click();
-    const pop=imported.locator('.wrangling-popover');
+    const pop=imported.locator('.inspector-wrangling');
     await expect(pop.getByLabel('Step 1 aggregation 1 operation',{exact:true})).toHaveValue('SUM');
     await pop.getByLabel('Step 1 aggregation 1 operation',{exact:true}).selectOption('AVG');
     await pop.getByRole('button',{name:'Preview transforms',exact:true}).click();

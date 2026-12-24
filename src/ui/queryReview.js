@@ -1,5 +1,5 @@
-/** Imported SQL stays visible as text until the existing Run → Apply review. */
-export function paintQueryReview(container, query, onReview) {
+/** Imported SQL stays visible as text until it is run and applied in Review. */
+export function paintQueryReview(container, query, onReview, tileId) {
   const box = document.createElement('div');
   box.className = 'tile-error tile-query-review';
   const name = document.createElement('div');
@@ -17,7 +17,8 @@ export function paintQueryReview(container, query, onReview) {
   review.type = 'button';
   review.className = 'control-button';
   review.textContent = 'Review query';
-  review.addEventListener('click', onReview);
+  review.dataset.inspectorTile = tileId;
+  review.addEventListener('click', () => onReview(review));
   box.append(name, explanation, sql, review);
   container.replaceChildren(box);
   // In a short tile the SQL starts below the fold: open on it, not the preamble.

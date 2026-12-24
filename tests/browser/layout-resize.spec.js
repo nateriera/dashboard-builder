@@ -53,8 +53,8 @@ test('fresh placement, compact headings and measured chart frames at all editor 
     for (const b of bounds) expect(b.scrollHeight).toBeLessThanOrEqual(b.height+48);
     await page.screenshot({path:`docs/diagnostics/layout-resize-2026-10-01/verified-${width}.png`,fullPage:true});
   }
-  await page.locator('.tile-settings summary').nth(1).click();
-  await expect(page.locator('[gs-id="import-1"]').getByLabel('X label / unit')).toBeVisible();
+  await page.locator('.tile-settings-btn').nth(1).click();
+  await expect(page.locator('.tile-settings-body').getByLabel('X label / unit')).toBeVisible();
 });
 
 test('SQL panel stays inside the viewport after tab expansion, results and viewport changes', async ({page}) => {
@@ -62,10 +62,10 @@ test('SQL panel stays inside the viewport after tab expansion, results and viewp
   await ready(page);
   await page.locator('[gs-id="import-1"] .tile-data-btn').click();
   await page.getByRole('button',{name:'SQL',exact:true}).click();
-  const pop=page.locator('.data-popover');
+  const pop=page.locator('.tile-inspector');
   const inside=async()=>pop.evaluate(el=>{
     const r=el.getBoundingClientRect();
-    return r.top>=7 && r.bottom<=innerHeight-7 && r.left>=7 && r.right<=innerWidth-7;
+    return r.top>=0 && r.bottom<=innerHeight && r.left>=7 && r.right<=innerWidth;
   });
   await expect.poll(inside).toBe(true);
   await expect(page.locator('.data-sql-run')).toBeEnabled({timeout:30000});
@@ -119,10 +119,14 @@ test('live pointer resize redraws before release and manual geometry survives re
   await tile.locator('.tile-data-btn').click();
   await page.getByRole('button', {name:'Dashboard default (Tile samples)',exact:true}).click();
   expect((await saved(page)).tiles[1].h).toBe(after.h);
-  await tile.locator('.tile-settings summary').click();
-  await tile.getByLabel('X label / unit').fill('USD'); await tile.getByLabel('X label / unit').press('Tab');
+  await tile.locator('.tile-settings-btn').click();
+  await page.locator('.tile-settings-body').getByLabel('X label / unit').fill('USD'); await page.locator('.tile-settings-body').getByLabel('X label / unit').press('Tab');
+  // The inspector covers the open header menu that saving uses.
+  await page.keyboard.press('Escape');
   expect((await saved(page)).tiles[1].h).toBe(after.h);
-  await tile.getByRole('button',{name:'Fit content'}).click();
+  await tile.locator('.tile-settings-btn').click();
+  await page.locator('.tile-settings-body').getByRole('button',{name:'Fit content'}).click();
+  await page.keyboard.press('Escape');
   await expect.poll(async()=> (await saved(page)).tiles[1].sizing).toBe('auto');
   await page.reload(); expect((await saved(page)).tiles[1].sizing).toBe('auto');
   await fs.writeFile('docs/diagnostics/layout-resize-2026-10-01/pointer-result.json',JSON.stringify({before,during,after,firstRedrawMs},null,2));

@@ -96,10 +96,10 @@ test('cross-filter feedback names applied, ignored, and unmapped selections', as
   await expect(unmapped.locator('.tile-filter-status')).toContainText('No matching field');
   await expect(unmapped.locator('.tile-filter-status')).toContainText('label');
 
-  await target.locator('.tile-settings summary').click();
-  await target.getByLabel('Incoming cross-filter behavior').selectOption('highlight');
+  await target.locator('.tile-settings-btn').click();
+  await page.locator('.tile-settings-body').getByLabel('Incoming cross-filter behavior').selectOption('highlight');
   await expect(target.locator('.tile-filter-status')).toContainText('Highlighting');
-  await target.getByLabel('Incoming cross-filter behavior').selectOption('none');
+  await page.locator('.tile-settings-body').getByLabel('Incoming cross-filter behavior').selectOption('none');
   await expect(target.locator('.tile-filter-status')).toContainText('ignored');
 });
 
@@ -111,6 +111,16 @@ test('selected-mark table announces its source chart, field, and selected value'
   await expect(source.locator('.chart-drillthrough summary')).toContainText('Inspect selected records');
   await expect(source.locator('.chart-drillthrough summary')).toContainText('Source');
   await expect(source.locator('.chart-drillthrough summary')).toContainText('label is Housing');
+});
+
+test('tile data labels carry the row count exactly once', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
+  const labels = page.locator('.tile-data-label:visible');
+  await expect(labels.filter({ hasText: /^Meridian CoC — actively homeless by month \(37 rows\)$/ })).toHaveCount(1);
+  await expect(labels.filter({ hasText: /^Meridian CoC — monthly entries by household group \(180 rows\)$/ })).toHaveCount(1);
+  await expect(labels.filter({ hasText: /^Meridian CoC — monthly inflow vs outflow \(72 rows\)$/ })).toHaveCount(1);
+  for (const text of await labels.allTextContents()) expect(text.match(/\([\d,]+(?: rows?)?\)/g), text).toHaveLength(1);
 });
 
 acceptImportConfirmation(test);

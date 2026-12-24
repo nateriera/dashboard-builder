@@ -23,14 +23,14 @@ test('chart type changes confirm only when non-default chart options will be los
   await stubConfirms(page);
   await ready(page);
   const tile = page.locator('.grid-stack-item').nth(1);
-  await tile.locator('.tile-settings summary').click();
-  await tile.getByLabel('Chart type').selectOption('column');
+  await tile.locator('.tile-settings-btn').click();
+  const settings = page.locator('.tile-settings-body');
+  await settings.getByLabel('Chart type').selectOption('column');
   expect(await page.evaluate(() => window.__ux4ConfirmMessages)).toEqual([]);
 
-  const nextTile = page.locator('.grid-stack-item').nth(1);
-  await nextTile.locator('.tile-settings summary').click();
-  await nextTile.getByLabel('Sort').selectOption('asc');
-  await nextTile.getByLabel('Chart type').selectOption('bar');
+  // The inspector stays open on the changed tile, so its settings are ready.
+  await settings.getByLabel('Sort').selectOption('asc');
+  await settings.getByLabel('Chart type').selectOption('bar');
   const messages = await page.evaluate(() => window.__ux4ConfirmMessages);
   expect(messages).toHaveLength(1);
   expect(messages[0]).toContain('Sort');
@@ -101,11 +101,11 @@ test('deleting a wrangling recipe confirms and names the recipe', async ({page})
   await ready(page);
   await page.evaluate(async () => {
     const { saveWranglingRecipe } = await import('/src/data/wranglingRecipes.js');
-    const { toggleWranglingPopover } = await import('/src/ui/dataWranglingPopover.js');
+    const { openTileInspector } = await import('/src/ui/tileInspector.js');
     saveWranglingRecipe({ id: 'ux4-recipe', name: 'Quarterly review', kind: 'pivot', groups: [{ column: 'category' }], aggregations: [{ column: 'value', operation: 'SUM', name: 'Total' }] });
-    toggleWranglingPopover({ anchor: document.querySelector('.tile-title'), type: 'bar', meta: { id: 'recipe-tile', type: 'bar', dataset: 'categorical' }, dashboard: { table: null }, getParameters: () => [] });
+    openTileInspector({ anchor: document.querySelector('.tile-title'), view: 'pivot', tile: { type: 'bar', meta: { id: 'recipe-tile', type: 'bar', dataset: 'categorical' }, dashboard: { table: null }, getParameters: () => [] } });
   });
-  const dialog = page.getByRole('dialog', {name: 'Data wrangling'});
+  const dialog = page.getByRole('dialog', {name: 'Tile inspector'});
   const recipe = dialog.locator('select[aria-label="Summary recipe"]');
   await recipe.selectOption('ux4-recipe');
   await dialog.getByRole('button', {name: 'Delete recipe'}).click();

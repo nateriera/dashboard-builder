@@ -9,14 +9,14 @@ globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 0);
 globalThis.cancelAnimationFrame = clearTimeout;
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 for (const key of ['Node', 'Element', 'HTMLElement', 'SVGElement', 'NodeList', 'HTMLCollection', 'MutationObserver', 'getComputedStyle']) globalThis[key] = dom.window[key];
-const { toggleDataPopover, closeDataPopover } = await import('../src/ui/dataPopover.js');
+const { openTileInspector, closeTileInspector } = await import('../src/ui/tileInspector.js');
 const { toggleDashboardPopover, closeDashboardPopover } = await import('../src/ui/dashboardDataPopover.js');
 
 test('upload tab imports pasted TSV via existing preview and tile apply workflow', async () => {
   const anchor = document.createElement('button');
   document.body.append(anchor);
   let applied;
-  toggleDataPopover({ anchor, type: 'table', meta: { dataset: null }, dashboard: null, onSample() {}, onUpload(value) { applied = value; }, onQuery() {}, onDashboard() {} });
+  openTileInspector({ anchor, view: 'data', tile: { type: 'table', meta: { dataset: null }, dashboard: null, onSample() {}, onUpload(value) { applied = value; }, onQuery() {}, onDashboard() {} } });
   document.querySelector('.data-tab:nth-child(2)').click();
   const paste = document.querySelector('[aria-label="Paste tabular data"]');
   paste.value = 'Name\tValue\nA\t12';
@@ -27,7 +27,7 @@ test('upload tab imports pasted TSV via existing preview and tile apply workflow
   document.querySelector('.data-apply').click();
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.ok(applied && applied.id);
-  closeDataPopover();
+  closeTileInspector();
 });
 
 // Dashboard paste coverage moved to browser/dashboard-paste.spec.js: it must

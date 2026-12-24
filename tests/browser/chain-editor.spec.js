@@ -19,11 +19,11 @@ async function openEditor(page,{type='table',parameters=[]}={}) {
   await page.locator('#file-import').setInputFiles({name:'chain-editor.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))});
   await expect(page.locator('#status')).toContainText('Imported');
   await page.locator('.tile-data-btn').click();
-  const data=page.locator('.data-popover:not(.wrangling-popover)');
+  const data=page.locator('.tile-inspector');
   await expect(data.getByRole('button',{name:'Group & summarize',exact:true})).toBeVisible();
   await expect(data.getByRole('button',{name:'Pivot',exact:true})).toHaveCount(0);
   await data.getByRole('button',{name:'Transform',exact:true}).click();
-  const editor=page.locator('.wrangling-popover');
+  const editor=page.locator('.tile-inspector');
   await expect(editor).toBeVisible();
   await expect(editor.getByRole('button',{name:'Group & summarize',exact:true})).toBeVisible();
   await expect(editor.getByRole('button',{name:'Pivot',exact:true})).toHaveCount(0);

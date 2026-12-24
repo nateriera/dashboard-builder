@@ -9,17 +9,17 @@ test('wrangling controls rebuild after the source column is renamed', async ({pa
   await ready(page);
   await page.evaluate(async () => {
     const { saveDataset } = await import('/src/data/store.js');
-    const { toggleWranglingPopover } = await import('/src/ui/dataWranglingPopover.js');
+    const { openTileInspector } = await import('/src/ui/tileInspector.js');
     const anchor = document.querySelector('.tile-title');
     const meta = { id: 'ux4-wrangle', type: 'bar', dataset: 'categorical', tileOptions: {} };
-    toggleWranglingPopover({ anchor, type: 'bar', meta, dashboard: { table: null }, getParameters: () => [] });
+    openTileInspector({ anchor, view: 'pivot', tile: { type: 'bar', meta, dashboard: { table: null }, getParameters: () => [] } });
     const columns = ['Renamed category', 'amount'];
     const raw = { columns, rows: [{ 'Renamed category': 'North', amount: 4 }] };
     const upload = saveDataset({ name: 'renamed.csv', columns, rows: raw.rows, fieldKeys: columns, mapping: {}, raw });
     meta.dataset = `upload:${upload.id}`;
     saveDataset({ name: 'change signal.csv', columns: ['other'], rows: [{ other: 'x' }], fieldKeys: ['other'], mapping: {} });
   });
-  const dialog = page.getByRole('dialog', {name: 'Data wrangling'});
+  const dialog = page.getByRole('dialog', {name: 'Tile inspector'});
   const grouping = dialog.getByLabel('Grouping 1 column');
   await expect(grouping.locator('option', {hasText: 'Renamed category'})).toHaveCount(1, {timeout: 30000});
   await expect(grouping).toHaveValue('Renamed category');

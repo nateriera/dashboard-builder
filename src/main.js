@@ -152,6 +152,14 @@ const grid = GridStack.init(
   gridEl
 );
 
+// Below 700px the composer is a viewer: a rendering mode over the same board
+// (see "Small-screen viewer" below). GridStack keeps its 12-column nodes, so
+// what is saved never depends on the mode.
+const isViewer = () => document.body.classList.contains("viewer");
+// Chrome-free modes show each chart's own title in place of its toolbar.
+const hasTileToolbars = () => !isViewer() && !document.body.classList.contains("present");
+const tileSizing = meta => isViewer() ? "auto" : meta?.sizing; // "auto" draws at natural height
+
 const gridGuidance = document.getElementById('grid-guidance');
 const emptyGridOverlay = document.createElement('div');
 emptyGridOverlay.className = 'grid-cell-guides';
@@ -1288,7 +1296,7 @@ function renderTile(el) {
   syncDrillthroughAction(chartEl,meta,[]);
 
   if (entry.noData) {
-    entry.render(chartEl,{data:[],options:{title:meta.title,source:meta.source,tileOptions:meta.tileOptions,sizing:meta.sizing}});
+    entry.render(chartEl,{data:[],options:{title:meta.title,source:meta.source,tileOptions:meta.tileOptions,sizing:tileSizing(meta)}});
     return;
   }
 
@@ -1330,7 +1338,7 @@ function renderTile(el) {
   if (prepared.empty) { paintFilteredEmpty(chartEl); showTileFilterFeedback(chartEl,meta,entry,data); return; }
   entry.render(chartEl, {
     data: prepared.rows,
-    options: { title: meta.title, source: meta.source, tileOptions: meta.tileOptions, sizing: meta.sizing, hideTitle: !document.body.classList.contains("present"), crossfilterField: entry.crossfilterField }
+    options: { title: meta.title, source: meta.source, tileOptions: meta.tileOptions, sizing: tileSizing(meta), hideTitle: hasTileToolbars(), crossfilterField: entry.crossfilterField }
   });
   showTileFilterFeedback(chartEl,meta,entry,data);
   wireCrossfilter(chartEl,meta,entry);
@@ -1349,7 +1357,7 @@ async function renderQueryTile(el, meta, entry, chartEl) {
   const options = () => ({
     title: meta.title,
     source: meta.source,
-    tileOptions: meta.tileOptions, sizing: meta.sizing, hideTitle: !document.body.classList.contains("present"), crossfilterField: entry.crossfilterField,
+    tileOptions: meta.tileOptions, sizing: tileSizing(meta), hideTitle: hasTileToolbars(), crossfilterField: entry.crossfilterField,
     preBinnedHistogram:q?.chain?.steps?.at(-1)?.op==='histogram'
   });
   const paintRows = rows => {
@@ -1382,7 +1390,7 @@ async function renderQueryTile(el, meta, entry, chartEl) {
   const cached = getCachedRows(qid, q, entry, capturedParameters);
   if (cached) {
     paintRows(cached);
-    if (meta.sizing === "auto") requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileToContent(grid, el); });
+    if (meta.sizing === "auto") requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileRows(el); });
     return;
   }
 
@@ -1404,7 +1412,7 @@ async function renderQueryTile(el, meta, entry, chartEl) {
 
   // Painted above (stale renders returned early): frame the tile, unless
   // the user sized it manually.
-  if (meta.sizing === "auto") requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileToContent(grid, el); });
+  if (meta.sizing === "auto") requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileRows(el); });
 }
 
 subscribeDatasetChanges(() => refreshQueryTiles());
@@ -1426,6 +1434,11 @@ function renderTileById(id) {
   }
 }
 
+// Fitting writes rows into the layout, which the viewer never does.
+function fitTileRows(el) {
+  if (!isViewer()) fitTileToContent(grid, el);
+}
+
 // Size a tile's rows to frame its rendered content — unless the user sized
 // it manually (resizestop), which is never overridden. Safe to call any
 // time: no-ops when the tile is gone or already fits. Query tiles paint
@@ -1434,7 +1447,7 @@ function fitTileNow(el) {
   const node = el.gridstackNode;
   const meta = node && tileMeta.get(node.id);
   if (!meta || meta.sizing !== "auto" || isQueryRef(meta.dataset)) return;
-  requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileToContent(grid, el); });
+  requestAnimationFrame(() => { if (meta.sizing === "auto") fitTileRows(el); });
 }
 
 // ── Layout serialization ─────────────────────────────────────────────────
@@ -1524,6 +1537,7 @@ function loadLayout(data, { fit = false } = {}) {
 }
 
 function renderPageTabs() {
+  syncViewerTitle();
   const nav=document.getElementById('page-tabs'); if(!nav)return;
   nav.replaceChildren(); nav.setAttribute('role','tablist');
   for(const page of pages){
@@ -1611,7 +1625,7 @@ function scheduleResize(el) {
     for (const tile of pendingResize.keys()) {
       if (!tile.isConnected) continue;
       const meta = tileMeta.get(tile.gridstackNode?.id);
-      try { resizeTileChart(tile.querySelector('.tile-chart'), { sizing: meta?.sizing, hideTitle: !document.body.classList.contains('present') });if(meta)wireCrossfilter(tile.querySelector('.tile-chart'),meta,TILE_TYPES[meta.type]); }
+      try { resizeTileChart(tile.querySelector('.tile-chart'), { sizing: tileSizing(meta), hideTitle: hasTileToolbars() });if(meta)wireCrossfilter(tile.querySelector('.tile-chart'),meta,TILE_TYPES[meta.type]); }
       catch (err) { setStatus('Resize render failed: ' + err.message); }
     }
     pendingResize.clear();
@@ -1627,10 +1641,14 @@ grid.on("dragstart", () => {
 grid.on('resize', (_event, el) => scheduleResize(el));
 grid.on('resizestop', (_event, el) => { scheduleResize(el); scheduleAutosave(); });
 let viewportFrame = 0;
+let leftViewer = false;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(viewportFrame);
   viewportFrame = requestAnimationFrame(() => {
-    gridEl.querySelectorAll('.grid-stack-item').forEach(el => { scheduleResize(el); fitTileNow(el); });
+    // Coming back from the viewer redraws the charts but keeps their saved rows.
+    const fit = !leftViewer;
+    leftViewer = false;
+    gridEl.querySelectorAll('.grid-stack-item').forEach(el => { scheduleResize(el); if (fit) fitTileNow(el); });
   });
 });
 grid.on("change", () => scheduleAutosave());
@@ -1748,7 +1766,7 @@ const headerActions = document.querySelector('.header-actions');
 const moreMenu = document.querySelector('.header-more-menu');
 const responsiveActions = document.createElement('div'); responsiveActions.className = 'header-responsive-actions';
 moreMenu.prepend(responsiveActions);
-const responsiveIds = ['btn-data', 'btn-filters', 'btn-present'];
+const responsiveIds = ['btn-data', 'btn-filters', 'btn-present', 'btn-saved-views'];
 const responsiveOrigins = responsiveIds.map(id => {
   const button = document.getElementById(id);
   const marker = document.createComment(`origin:${id}`);
@@ -1757,6 +1775,7 @@ const responsiveOrigins = responsiveIds.map(id => {
 });
 function fitHeaderActions() {
   for (const { button, marker } of responsiveOrigins) if (button.parentElement === responsiveActions) marker.replaceWith(button);
+  if (isViewer()) return; // its few actions wrap instead
   const overflows = () => {
     const gap = parseFloat(getComputedStyle(headerActions).columnGap) || 0;
     const children = [...headerActions.children].filter(child => child !== document.getElementById('file-import'));
@@ -2415,7 +2434,7 @@ document.getElementById("btn-export-html").addEventListener("click", event => {
     onDownload: (meta, password, note, attribution) => {
       dashboardShareNote = note;
       dashboardAttribution = attribution;
-      if (JSON.stringify(meta) !== JSON.stringify(dashboardMeta)) { dashboardMeta = meta; scheduleAutosave(); }
+      if (JSON.stringify(meta) !== JSON.stringify(dashboardMeta)) { dashboardMeta = meta; syncViewerTitle(); scheduleAutosave(); }
       exportHtml(password || null, note, attribution);
     }
   });
@@ -2675,7 +2694,7 @@ function setPresent(on) {
   presentTitle.textContent = presentName();
   if (on) { presentTitle.after(pageTabs); syncPresentParameters(); } else pageTabsHome.append(pageTabs);
   resizeTileTitles();
-  grid.setStatic(on); // locks drag + resize
+  grid.setStatic(on || isViewer()); // locks drag + resize
   closeFiltersPopover();
   if (on) {
     closeTileInspector();
@@ -2696,6 +2715,47 @@ function setPresent(on) {
 
 btnPresent.addEventListener("click", () => setPresent(true));
 btnExitPresent.addEventListener("click", () => setPresent(false));
+
+// ── Small-screen viewer ──────────────────────────────────────────────────
+// Under 700px, the export viewer's own threshold, the board reads as one
+// column and cannot be edited. CSS does the stacking, in page order, which
+// GridStack keeps as reading order; the grid's nodes, and so the saved layout,
+// stay as they were composed.
+const viewerQuery = matchMedia("(max-width: 699.98px)");
+const appTitle = document.querySelector(".brand h1");
+const appName = appTitle.textContent;
+const VIEWER_NOTICE_KEY = "dashboard-builder:viewer-notice-dismissed:v1";
+const viewerNotice = document.getElementById("viewer-notice");
+try { viewerNotice.hidden = sessionStorage.getItem(VIEWER_NOTICE_KEY) === "1"; } catch { /* shown on every load */ }
+document.getElementById("btn-dismiss-viewer-notice").addEventListener("click", () => {
+  viewerNotice.hidden = true;
+  try { sessionStorage.setItem(VIEWER_NOTICE_KEY, "1"); } catch { /* until reload */ }
+  gridEl.tabIndex = -1;
+  gridEl.focus({ preventScroll: true });
+});
+
+function syncViewerTitle() {
+  appTitle.textContent = isViewer() ? presentName() : appName;
+}
+
+function setViewer(on) {
+  if (on === isViewer()) return;
+  if (on) {
+    if (arrangementSession) finishArrangement({ focus: false, announce: false });
+    closePaletteModal();
+    closeTileInspector();
+    closeDashboardPopover();
+    closeTemplateGallery();
+    closeGuidedStart();
+  } else leftViewer = true; // the resize that got here must not refit tiles
+  document.body.classList.toggle("viewer", on);
+  grid.setStatic(on || document.body.classList.contains("present"));
+  syncViewerTitle();
+  fitHeaderActions();
+  gridEl.querySelectorAll(".grid-stack-item").forEach(scheduleResize);
+}
+viewerQuery.addEventListener("change", event => setViewer(event.matches));
+setViewer(viewerQuery.matches);
 
 // ── Startup: restore autosaved layout, else a starter dashboard ──────────
 function starterLayout() {

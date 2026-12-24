@@ -109,7 +109,7 @@ test('tile data source label keeps a long dataset name without ellipsis', async 
 });
 
 test('intermediate widths move actions into More and collapse the palette into a modal', async ({ page }) => {
-  await page.setViewportSize({ width: 680, height: 800 });
+  await page.setViewportSize({ width: 720, height: 800 });
   await page.goto('/');
   await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
   await expect(page.locator('#btn-add-chart')).toBeVisible();

@@ -1771,6 +1771,35 @@ body.palette-hidden #palette { display: none; }
 .canvas-controls #page-tabs { flex: 1 1 auto; min-width: 0; }
 #btn-palette-toggle { flex: 0 0 auto; padding: 8px 10px; border: 1px solid var(--border-control); border-radius: 6px; color: var(--ink); background: var(--bg-surface); font: inherit; cursor: pointer; }
 body.present .canvas-controls { display: none; }
+
+/* ── Small-screen viewer: under 700px the board is one column, read-only ──
+   main.js sets body.viewer. The stacking mirrors the ≤699px collapse in
+   src/export/style.css. GridStack writes each tile's place inline, hence the
+   !important; its nodes keep the composed layout. */
+#viewer-notice { display: none; }
+body.viewer:not(.present) #viewer-notice:not([hidden]) { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--slate-200); background: var(--paper); color: var(--slate-600); font-size: 13px; }
+#viewer-notice button { flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; cursor: pointer; }
+body.viewer :is(#palette, .tile-toolbar, .grid-cell-guides, .grid-guidance, #btn-palette-toggle, #btn-add-page, .brand-sub),
+body.viewer #grid-wrap #btn-add-chart,
+body.viewer #app-header :is(#btn-data, #btn-templates, #btn-save, #btn-import, #btn-clear, #btn-show-guidance, #btn-open-project, #btn-save-project, #btn-save-project-as) { display: none !important; }
+body.viewer #app-header .brand { flex: 1 0 100%; min-width: 0; }
+body.viewer #app-header .brand h1 { white-space: normal; overflow-wrap: anywhere; }
+body.viewer #app-header .header-actions { flex: 1 0 100%; width: auto; margin: 0; flex-wrap: wrap; justify-content: flex-start; }
+body.viewer #grid-wrap { padding: 12px; }
+body.viewer .canvas-controls #page-tabs { overflow-x: auto; }
+body.viewer .canvas-controls #page-tabs button { flex: 0 0 auto; white-space: nowrap; }
+body.viewer .grid-stack { display: flex; flex-direction: column; gap: 12px; height: auto !important; min-height: 0 !important; }
+body.viewer .grid-stack > .grid-stack-item { position: static; width: 100% !important; height: auto !important; }
+body.viewer .grid-stack > .grid-stack-item > .grid-stack-item-content { position: static; overflow: visible; }
+body.viewer .grid-stack-item > .ui-resizable-handle { display: none !important; }
+body.viewer .tile { height: auto; }
+body.viewer .tile-chart { flex: none; min-width: 0; overflow: visible; }
+/* KPI tiles are size containers; a height taken from content needs width only. */
+body.viewer .tile > .tile-chart:has(> .db-card .db-kpi-row) { container-type: inline-size; }
+/* No toolbar to flow around, so a note reads as plain text. */
+body.viewer .tile-note .db-annotation { padding: 16px; font-size: 14px; line-height: 1.45; }
+body.viewer .tile-note .db-annotation::before { content: none; }
+body.viewer .tile :is(.db-chart-body, .chart-data) { min-width: 0; max-width: 100%; overflow-x: auto; }
 .tile > .tile-toolbar { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
 .tile-title-row { flex: 1 0 100%; min-width: 0; }
 .tile-title-row textarea.tile-title { box-sizing: border-box; width: 100%; min-width: 0; min-height: 0; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.3; padding-block: 2px; }

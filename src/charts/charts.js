@@ -857,7 +857,7 @@ export const chartStyles = html`<style>
 svg { --plot-background: var(--white); }
 svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tile-chart .db-chart-title { font-size: 19px; line-height: 1.3; }
-@scope (:root[data-theme="paper"], :root:not([data-theme])) {
+@scope (:root[data-theme], :root:not([data-theme])) {
 .chart-data { margin: 8px 0; overflow: auto; }
 .chart-data table { border-collapse: collapse; width: 100%; font-size: 12px; }
 .chart-data td, .chart-data th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--slate-200); }
@@ -865,6 +865,7 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .chart-data button { margin: 4px 8px; }
 .chart-transform-note { color: var(--slate-600); font-size: 12px; }
 .tile-chart .chart-transform-note { margin: 8px 0; }
+.tile-chart svg a[data-crossfilter-selected="true"] { filter: var(--mark-selected-filter); }
 .tile-chart svg a[data-crossfilter-selected="false"],
 .tile-chart svg path[data-crossfilter-selected="false"] { opacity: .38; }
 .tile-chart svg .db-time-brush { fill: var(--brush-fill); stroke: var(--periwinkle); stroke-width: 1.25; pointer-events: none; }
@@ -876,147 +877,11 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .db-data-table-grid td { font-variant-numeric: tabular-nums; }
 .db-annotation { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); line-height: 1.45; padding: 4px; }
 .db-heatmap-legend { margin: 2px 6% 4px 12%; }
-.db-heatmap-ramp { height: 9px; border-radius: 6px; }
-.db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: 12px; margin-top: 3px; }
-:focus-visible { outline: none; box-shadow: var(--shadow-focus) !important; }
+.db-heatmap-ramp { height: 9px; border-radius: var(--radius-sliver); }
+.db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: var(--text-note); margin-top: 3px; }
+:focus-visible { outline: var(--focus-outline); box-shadow: var(--shadow-focus) !important; outline-offset: var(--focus-outline-offset); }
 /* A box shadow paints nothing on SVG, so chart marks take an outline. */
-svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
-  .db-card {
-    background: var(--white);
-    border: 1px solid var(--slate-200);
-    border-radius: 10px;
-    box-shadow: var(--shadow-card);
-    padding: 24px;
-    margin: 0 0 32px 0;
-  }
-  .db-eyebrow {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    color: var(--slate-500);
-    margin-bottom: 8px;
-  }
-  .db-chart-title {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 28px;
-    line-height: 1.25;
-    letter-spacing: 0.08em;
-    color: var(--ink);
-    margin-bottom: 4px;
-  }
-  .db-chart-sub {
-    font-family: var(--font-body);
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--slate-600);
-    margin-bottom: 16px;
-    max-width: 60ch;
-  }
-  .db-chart-source {
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 12px;
-    letter-spacing: 0.02em;
-    color: var(--slate-500);
-    margin-top: 16px;
-  }
-  .tile-chart .db-card { padding: 16px; margin: 0; }
-  .db-chart-head:empty { display: none; }
-  .db-chart-body { min-width: 0; }
-  .db-chart-body svg { max-width: 100%; }
-  .db-chart-body figure { margin: 0; }
-  .db-fig { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .db-kpi-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
-    gap: 16px;
-    margin: 0;
-  }
-  .db-kpi {
-    background: var(--white);
-    border: 1px solid var(--slate-200);
-    border-radius: 10px;
-    box-shadow: var(--shadow-card);
-    padding: 16px;
-  }
-  .db-kpi-value {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 28px;
-    line-height: 1.25;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    margin-bottom: 4px;
-  }
-  .db-kpi-label {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    color: var(--slate-500);
-  }
-  .db-kpi-delta { font-family: var(--font-mono); font-size: 14px; margin-top: 8px; }
-  .db-delta-good { color: var(--success); }
-  .db-delta-bad { color: var(--danger); }
-  .db-donut { display: flex; flex-direction: column; align-items: center; }
-  .db-legend {
-    display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center;
-    margin-top: 12px; max-width: 560px;
-  }
-  .db-legend-item {
-    display: inline-flex; align-items: center;
-    font-family: var(--font-body); font-size: 14px; color: var(--slate-600);
-  }
-  .db-legend-item .db-fig { margin-left: 4px; white-space: nowrap; }
-  .db-legend-compact { display: grid; align-self: stretch; gap: 4px; margin-top: 8px; }
-  .db-legend-compact .db-legend-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: 12px; line-height: 16px; }
-  .db-legend-compact .db-swatch { margin: 2px 0 0; }
-  .db-legend-compact .db-fig { margin: 0; }
-  .db-legend-label { min-width: 0; }
-  .db-legend-narrow .db-legend-item { grid-template-columns: 12px minmax(0, 1fr); }
-  .db-legend-narrow .db-fig { grid-column: 2; }
-  .db-donut-side { flex-direction: row; justify-content: center; gap: 24px; }
-  .db-donut-side > svg { flex: 0 0 auto; }
-  .db-legend-side { display: grid; flex: 0 1 260px; min-width: 0; gap: 6px; margin-top: 0; max-width: 260px; justify-content: stretch; }
-  .db-legend-side .db-legend-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; line-height: 20px; }
-  .db-legend-side .db-swatch { margin: 4px 0 0; }
-  .db-legend-side .db-fig { margin: 0; }
-  .db-legend-side .db-legend-label { overflow-wrap: anywhere; }
-  .db-swatch {
-    display: inline-block; width: 12px; height: 12px; border-radius: 6px;
-    margin-right: 8px;
-  }
-  .db-facets-scroll-hint { margin: 0 0 4px; font-size: 12px; color: var(--slate-600); }
-  .db-facets { display: grid; gap: 28px 24px; margin-top: 4px; }
-  .db-facet-label {
-    font-family: var(--font-body); font-size: 12px; font-weight: 500;
-    color: var(--slate-600); margin-bottom: 2px;
-  } }
-@scope (:root[data-theme]:not([data-theme="paper"])) {
-.chart-data { margin: 8px 0; overflow: auto; }
-.chart-data table { border-collapse: collapse; width: 100%; font-size: 12px; }
-.chart-data td, .chart-data th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--slate-200); }
-.chart-data summary { cursor: pointer; }
-.chart-data button { margin: 4px 8px; }
-.chart-transform-note { color: var(--slate-600); font-size: 12px; }
-.tile-chart .chart-transform-note { margin: 8px 0; }
-.tile-chart svg a[data-crossfilter-selected="true"] { filter: drop-shadow(0 0 3px var(--periwinkle)); }
-.tile-chart svg a[data-crossfilter-selected="false"],
-.tile-chart svg path[data-crossfilter-selected="false"] { opacity: .38; }
-.tile-chart svg .db-time-brush { fill: var(--brush-fill); stroke: var(--periwinkle); stroke-width: 1.25; pointer-events: none; }
-.db-data-table { min-width: 0; }
-.db-data-table-scroll { max-width: 100%; max-height: min(60vh, 560px); overflow: auto; }
-.db-data-table-grid { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; }
-.db-data-table-grid th, .db-data-table-grid td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
-.db-data-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--white); color: var(--slate-600); font-weight: 600; }
-.db-data-table-grid td { font-variant-numeric: tabular-nums; }
-.db-annotation { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); line-height: 1.45; padding: 4px; }
-.db-heatmap-legend { margin: 2px 6% 4px 12%; }
-.db-heatmap-ramp { height: 9px; border-radius: 2px; }
-.db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: 11px; margin-top: 3px; }
-:focus-visible { outline: 3px solid var(--periwinkle); outline-offset: 3px; }
+svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-card {
     background: var(--white);
     border: 1px solid var(--slate-200);
@@ -1093,7 +958,7 @@ svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
     letter-spacing: 0.04em;
     color: var(--slate-500);
   }
-  .db-kpi-delta { font-family: var(--font-mono); font-size: 13px; margin-top: 8px; }
+  .db-kpi-delta { font-family: var(--font-mono); font-size: var(--text-ui); margin-top: 8px; }
   .db-delta-good { color: var(--success); }
   .db-delta-bad { color: var(--danger); }
   .db-donut { display: flex; flex-direction: column; align-items: center; }
@@ -1103,7 +968,7 @@ svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
   }
   .db-legend-item {
     display: inline-flex; align-items: center;
-    font-family: var(--font-body); font-size: 13px; color: var(--slate-600);
+    font-family: var(--font-body); font-size: var(--text-ui); color: var(--slate-600);
   }
   .db-legend-item .db-fig { margin-left: 4px; white-space: nowrap; }
   .db-legend-compact { display: grid; align-self: stretch; gap: 4px; margin-top: 8px; }
@@ -1121,7 +986,7 @@ svg :focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
   .db-legend-side .db-fig { margin: 0; }
   .db-legend-side .db-legend-label { overflow-wrap: anywhere; }
   .db-swatch {
-    display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+    display: inline-block; width: 12px; height: 12px; border-radius: var(--radius-chip);
     margin-right: 8px;
   }
   .db-facets-scroll-hint { margin: 0 0 4px; font-size: 12px; color: var(--slate-600); }

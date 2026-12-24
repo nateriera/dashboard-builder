@@ -26,18 +26,163 @@ const CHART_FONTS = {
   mono: `'JetBrains Mono', ${SYSTEM_MONO}`
 };
 
+// Layout and state tokens: where Paper and the other themes differ in more than
+// colour, the shared stylesheets read the difference from here, so each rule
+// exists once. `--space-A-B` is A px in Paper and B px in the other themes.
+const PAPER_LAYOUT = {
+  "--space-4-1": "4px",
+  "--space-4-2": "4px",
+  "--space-4-3": "4px",
+  "--space-4-5": "4px",
+  "--space-4-6": "4px",
+  "--space-8-7": "8px",
+  "--space-8-9": "8px",
+  "--space-8-10": "8px",
+  "--space-12-14": "12px",
+  "--space-16-18": "16px",
+  "--space-16-19": "16px",
+  "--space-16-20": "16px",
+  "--space-24-22": "24px",
+  "--space-24-28": "24px",
+  "--space-32-40": "32px",
+  "--radius-panel": "6px",
+  "--radius-field": "6px",
+  "--radius-chip": "6px",
+  "--radius-sliver": "6px",
+  "--radius-viewer-field": "6px",
+  "--text-ui": "14px",
+  "--text-icon": "19px",
+  "--text-note": "12px",
+  "--weight-sort-header": "600",
+  "--text-dialog-title": "19px",
+  "--text-card-name": "14px",
+  "--text-section-title": "19px",
+  "--figure-font": "var(--font-mono)",
+  "--figure-variant": "tabular-nums",
+  "--palette-edge": "1px solid var(--slate-200)",
+  "--palette-hover-bg": "var(--paper)",
+  "--palette-hover-edge": "var(--slate-200)",
+  "--import-busy-opacity": ".45",
+  "--import-busy-cursor": "not-allowed",
+  "--option-current-ring": "none",
+  "--guided-empty-edge": "none",
+  "--disabled-opacity": ".45",
+  "--parameter-columns": "minmax(0,1fr) minmax(0,1fr) auto",
+  "--tab-hover-bg": "var(--slate)",
+  "--tab-hover-ink": "var(--slate-600)",
+  "--option-current-bg": "var(--slate)",
+  "--focus-outline": "none",
+  "--focus-outline-offset": "0px",
+  "--mark-focus-outline": "3px solid var(--dusk)",
+  "--mark-selected-filter": "none",
+  "--viewer-tab-bg": "var(--white)",
+  "--viewer-error-pad": "24px",
+  "--viewer-disabled-opacity": ".45",
+  "--viewer-disabled-cursor": "not-allowed",
+  "--notice-pad": "0px",
+  "--notice-border": "none",
+  "--notice-radius": "0px",
+  "--notice-bg": "transparent",
+  "--notice-ink": "var(--ink)",
+  "--notice-text-margin": "1em 0",
+  "--notice-text-gap": "1em",
+  "--notice-list-display": "block",
+  "--notice-list-margin": "1em 0",
+  "--notice-term-weight": "400",
+  "--notice-value-margin": "0 0 0 40px",
+  "--notice-value-font": "var(--font-body)"
+};
+
+const COMPACT_LAYOUT = {
+  "--space-4-1": "1px",
+  "--space-4-2": "2px",
+  "--space-4-3": "3px",
+  "--space-4-5": "5px",
+  "--space-4-6": "6px",
+  "--space-8-7": "7px",
+  "--space-8-9": "9px",
+  "--space-8-10": "10px",
+  "--space-12-14": "14px",
+  "--space-16-18": "18px",
+  "--space-16-19": "19px",
+  "--space-16-20": "20px",
+  "--space-24-22": "22px",
+  "--space-24-28": "28px",
+  "--space-32-40": "40px",
+  "--radius-panel": "8px",
+  "--radius-field": "4px",
+  "--radius-chip": "3px",
+  "--radius-sliver": "2px",
+  "--radius-viewer-field": "5px",
+  "--text-ui": "13px",
+  "--text-icon": "18px",
+  "--text-note": "11px",
+  "--weight-sort-header": "650",
+  "--text-dialog-title": "20px",
+  "--text-card-name": "15px",
+  "--text-section-title": "17px",
+  "--figure-font": "var(--font-body)",
+  "--figure-variant": "normal",
+  "--palette-edge": "3px solid transparent",
+  "--palette-hover-bg": "color-mix(in srgb, var(--ink) 5%, transparent)",
+  "--palette-hover-edge": "var(--periwinkle)",
+  "--import-busy-opacity": ".6",
+  "--import-busy-cursor": "wait",
+  "--option-current-ring": "0 0 0 1px var(--dusk)",
+  "--guided-empty-edge": "3px solid var(--periwinkle)",
+  "--disabled-opacity": ".5",
+  "--parameter-columns": "minmax(0,1fr) minmax(100px,.55fr) minmax(0,1fr) auto",
+  "--tab-hover-bg": "color-mix(in srgb, var(--ink) 8%, transparent)",
+  "--tab-hover-ink": "var(--ink)",
+  "--option-current-bg": "var(--white)",
+  "--focus-outline": "3px solid var(--periwinkle)",
+  "--focus-outline-offset": "3px",
+  "--mark-focus-outline": "3px solid var(--periwinkle)",
+  "--mark-selected-filter": "drop-shadow(0 0 3px var(--periwinkle))",
+  "--viewer-tab-bg": "transparent",
+  "--viewer-error-pad": "20px",
+  "--viewer-disabled-opacity": "1",
+  "--viewer-disabled-cursor": "pointer",
+  "--notice-pad": "12px 14px",
+  "--notice-border": "1px solid var(--slate-200)",
+  "--notice-radius": "8px",
+  "--notice-bg": "var(--white)",
+  "--notice-ink": "var(--slate-600)",
+  "--notice-text-margin": "0px",
+  "--notice-text-gap": "6px",
+  "--notice-list-display": "grid",
+  "--notice-list-margin": "8px 0 0",
+  "--notice-term-weight": "600",
+  "--notice-value-margin": "0px",
+  "--notice-value-font": "var(--font-mono)"
+};
+
+// Older names for the two surfaces. Themes define the semantic names only;
+// applyTheme() writes these as var() aliases, and withLegacyNames() resolves
+// them for code that reads a theme's values without applying it (the theme
+// picker's previews).
+const LEGACY_ALIASES = { "--paper": "--bg-canvas", "--white": "--bg-surface" };
+
+function withLegacyNames(theme) {
+  for (const [legacy, name] of Object.entries(LEGACY_ALIASES)) theme.css[legacy] = theme.css[name];
+  return theme;
+}
+
 export const THEMES = [
   {
     id: "paper",
     name: "Paper",
     blurb: "Warm light, editorial",
     css: {
-      "--paper": "#F5F1EA",
-      "--white": "#FFFFFF",
+      "--bg-canvas": "#F5F1EA",
+      "--bg-surface": "#FFFFFF",
+      "--border-control": "#767C8B",
       "--ink": "#1E2347",
       "--dusk": "#4A5278",
       "--periwinkle": "#B7BFD9",
       "--accent-text": "var(--ink)",
+      "--cta-bg": "#B7BFD9",
+      "--cta-fg": "#1E2347",
       "--brush-fill": "rgba(183,191,217,.30)",
       "--scrim": "rgba(14,31,42,.45)",
       "--slate": "#E7E3D9",
@@ -56,8 +201,9 @@ export const THEMES = [
       "--shadow-card": "0 1px 3px rgba(30,35,71,.08)",
       "--shadow-overlay": "0 8px 24px rgba(30,35,71,.10)",
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #4A5278",
-      "--card-shadow": "0 1px 2px rgba(35, 40, 57, 0.07), 0 1px 1px rgba(35, 40, 57, 0.05)",
-      ...FONT_TOKENS
+      "--card-shadow": "0 1px 3px rgba(30,35,71,.08)",
+      ...FONT_TOKENS,
+      ...PAPER_LAYOUT
     },
     chart: {
       ink: "#232839",
@@ -88,17 +234,21 @@ export const THEMES = [
     name: "Slate",
     blurb: "Cool light, corporate",
     css: {
-      "--paper": "#f2f4f7",
-      "--white": "#ffffff",
+      "--bg-canvas": "#f2f4f7",
+      "--bg-surface": "#ffffff",
+      "--border-control": "#8792A2",
       "--ink": "#1e2732",
       "--dusk": "#2b6cb0",
       "--periwinkle": "#d97706",
       "--accent-text": "var(--ink)",
+      "--cta-bg": "#2b6cb0",
+      "--cta-fg": "#FFFFFF",
       "--slate-50": "#f5f6f8",
       "--slate-100": "#ebeef1",
       "--slate-200": "#dfe3e8",
       "--slate": "#dfe3e8",
       "--slate-300": "#b9c1cb",
+      "--slate-400": "#9099a4",
       "--slate-500": "#67707c",
       "--slate-600": "#434a54",
       "--slate-700": "#363d47",
@@ -113,7 +263,8 @@ export const THEMES = [
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #2b6cb0",
       "--card-shadow":
         "0 1px 2px rgba(30, 39, 50, 0.08), 0 1px 1px rgba(30, 39, 50, 0.05)",
-      ...FONT_TOKENS
+      ...FONT_TOKENS,
+      ...COMPACT_LAYOUT
     },
     chart: {
       ink: "#1e2732",
@@ -144,17 +295,21 @@ export const THEMES = [
     name: "Dusk",
     blurb: "Dark mode",
     css: {
-      "--paper": "#14161d",
-      "--white": "#1e2230",
+      "--bg-canvas": "#14161d",
+      "--bg-surface": "#1e2230",
+      "--border-control": "#67708E",
       "--ink": "#e9ebf2",
       "--dusk": "#e8a33d",
       "--periwinkle": "#6cb2e8",
       "--accent-text": "var(--white)",
+      "--cta-bg": "#6cb2e8",
+      "--cta-fg": "#1e2230",
       "--slate-50": "#22273a",
       "--slate-100": "#262b3e",
       "--slate-200": "#2c3145",
       "--slate": "#2c3145",
       "--slate-300": "#3a415a",
+      "--slate-400": "#6a7187",
       "--slate-500": "#9aa0b4",
       "--slate-600": "#c3c8d8",
       "--slate-700": "#c3c8d8",
@@ -162,14 +317,15 @@ export const THEMES = [
       "--danger": "#e87a7a",
       "--success": "#7bc79a",
       "--warning": "#f0dc6e",
-      "--brush-fill": "rgba(62,92,118,.14)",
+      "--brush-fill": "rgba(108,178,232,.26)",
       "--scrim": "rgba(0,0,0,.60)",
       "--shadow-card": "0 1px 3px rgba(0,0,0,.40)",
       "--shadow-overlay": "0 8px 24px rgba(0,0,0,.50)",
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #6cb2e8",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3)",
-      ...FONT_TOKENS
+      ...FONT_TOKENS,
+      ...COMPACT_LAYOUT
     },
     chart: {
       ink: "#e9ebf2",
@@ -200,17 +356,21 @@ export const THEMES = [
     name: "Mono",
     blurb: "High-contrast grayscale",
     css: {
-      "--paper": "#ffffff",
-      "--white": "#ffffff",
+      "--bg-canvas": "#ffffff",
+      "--bg-surface": "#ffffff",
+      "--border-control": "#595959",
       "--ink": "#111111",
       "--dusk": "#111111",
       "--periwinkle": "#666666",
       "--accent-text": "var(--white)",
+      "--cta-bg": "#666666",
+      "--cta-fg": "#FFFFFF",
       "--slate-50": "#f8f8f8",
       "--slate-100": "#f0f0f0",
       "--slate-200": "#e5e5e5",
       "--slate": "#e5e5e5",
       "--slate-300": "#d4d4d4",
+      "--slate-400": "#a4a4a4",
       "--slate-500": "#737373",
       "--slate-600": "#404040",
       "--slate-700": "#333333",
@@ -225,7 +385,8 @@ export const THEMES = [
       "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #111111",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06)",
-      ...FONT_TOKENS
+      ...FONT_TOKENS,
+      ...COMPACT_LAYOUT
     },
     chart: {
       ink: "#111111",
@@ -251,7 +412,7 @@ export const THEMES = [
       fonts: CHART_FONTS
     }
   }
-];
+].map(withLegacyNames);
 
 const THEME_KEY = "dashbuilder.theme.v1";
 const LEGACY_THEME_KEY = "klaroDash.theme.v1";
@@ -287,7 +448,7 @@ export function applyTheme(theme, doc) {
   const root = (doc || document).documentElement;
   root.setAttribute("data-theme", theme.id);
   for (const [prop, value] of Object.entries(theme.css)) {
-    root.style.setProperty(prop, value);
+    root.style.setProperty(prop, prop in LEGACY_ALIASES ? `var(${LEGACY_ALIASES[prop]})` : value);
   }
 }
 

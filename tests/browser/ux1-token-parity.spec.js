@@ -64,8 +64,8 @@ test('Paper controls show canonical hover, disabled, scrim and tab states', asyn
   const borderBefore = await item.evaluate(el => getComputedStyle(el).borderLeftColor);
   await item.hover();
   expect(await item.evaluate(el => getComputedStyle(el).borderLeftColor)).toBe(borderBefore);
-  const disabled = await page.evaluate(() => { const b=document.createElement('button'); b.disabled=true; b.className='data-apply'; document.body.append(b); const c=getComputedStyle(b); return [c.opacity,c.cursor]; });
-  expect(disabled).toEqual(['0.45','not-allowed']);
+  const disabled = await page.evaluate(() => { const b=document.createElement('button'); b.disabled=true; b.className='data-apply'; document.body.append(b); const c=getComputedStyle(b); return [c.opacity,c.cursor,c.backgroundColor,c.color]; });
+  expect(disabled).toEqual(['1','not-allowed','rgb(241, 238, 231)','rgb(95, 101, 117)']);
   await clickHeaderAction(page, '#btn-templates');
   await expect(page.locator('.tpl-overlay')).toHaveCSS('background-color','rgba(14, 31, 42, 0.45)');
   const states=await page.evaluate(() => {const nav=document.createElement('nav');nav.id='page-tabs';nav.innerHTML='<button>Hover</button><button aria-selected="true">Selected</button>';document.body.append(nav);return [...nav.children].map(x=>getComputedStyle(x).backgroundColor);});

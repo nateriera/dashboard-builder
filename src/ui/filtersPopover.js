@@ -148,12 +148,14 @@ function openFiltersPopover({ anchor: nextAnchor, filters, parameters, defaultDa
         if(bound)emitParameters(currentParameters.map(item=>item.name===bound.name?{...item,bindings:undefined}:item));
         emitFilters(currentFilters.filter(item=>item.id!==filter.id));renderFiltersPanel();
       });
-      chip.append(caption,remove);list.append(chip);
+      chip.append(caption);list.append(chip);
       if(conflict){const status=element('p','parameter-binding-conflict',conflict);status.setAttribute('role','alert');chip.append(status);}
       if(filter.source!=='crossfilter'){
         const edit=element('button','filter-edit','Edit');edit.type='button';edit.setAttribute('aria-label',`Edit ${filter.field} filter`);
         edit.addEventListener('click',()=>{editingFilterId=filter.id;addFilterOpen=true;renderFiltersPanel();});chip.append(edit);
       }
+      // Last, so the remove control sits at the chip's far edge.
+      chip.append(remove);
       if(filter.source!=='crossfilter'){
         const connectionBox=element("details","filter-connections");
         const summary=element("summary","",filter.targets ? `${filter.targets.length} chart connection${filter.targets.length===1?'':'s'}` : 'Same-name fields across charts');

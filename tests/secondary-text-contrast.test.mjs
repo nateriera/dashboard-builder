@@ -32,7 +32,10 @@ const SECTION0_PAIRS = [
 
 function rootTokens(source) {
   const block = readFileSync(source, 'utf8').match(/:root\s*\{([^}]*)\}/)[1];
-  return Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]));
+  const tokens = Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]));
+  // --paper and --white are var() aliases of the semantic surface names.
+  for (const name of ['--paper', '--white']) tokens[name] = tokens[tokens[name].match(/^var\((--[\w-]+)\)$/)[1]];
+  return tokens;
 }
 
 const SOURCES = [
@@ -68,6 +71,21 @@ test('every theme: secondary text tokens meet AA on the tile and page surfaces',
       assert.ok(ratio >= AA_SMALL, `${t.id} chart.${text} ${t.chart[text]} on chart.card ${t.chart.card} = ${ratio.toFixed(2)}:1`);
     }
   }
+});
+
+test('every theme: control borders, CTA label and the Dusk brush meet their floors', () => {
+  for (const t of THEMES) {
+    const border = contrast(t.css['--border-control'], t.css['--bg-surface']);
+    assert.ok(border >= 3, `${t.id} --border-control = ${border.toFixed(2)}:1 < 3`);
+    const cta = contrast(t.css['--cta-fg'], t.css['--cta-bg']);
+    assert.ok(cta >= AA_SMALL, `${t.id} --cta-fg on --cta-bg = ${cta.toFixed(2)}:1 < ${AA_SMALL}`);
+  }
+  const { css } = themeById('dusk');
+  const [r, g, b, a] = css['--brush-fill'].match(/[\d.]+/g).map(Number);
+  const card = [1, 3, 5].map(i => parseInt(css['--bg-surface'].slice(i, i + 2), 16));
+  const over = '#' + [r, g, b].map((c, i) => Math.round(c * a + card[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+  const brush = contrast(over, css['--bg-surface']);
+  assert.ok(brush >= 1.5, `dusk --brush-fill over card = ${brush.toFixed(2)}:1 < 1.5`);
 });
 
 // Dark-theme legibility census at ba2b7d5: read the consuming declarations

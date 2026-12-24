@@ -1351,7 +1351,6 @@ body.present .tile-toolbar { display: none; }
 .guided-stats strong, .guided-field-meta, .tpl-card-meta, .transform-count, input[type=number], output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Surface spacing and persistent selection states. */
-.palette-item, .data-popover, .dashboard-filters-popover, .tile-settings-body, .guided-dialog, .tpl-modal, .data-panel, .tpl-card, .guided-suggestion, .header-more-menu, .filter-form, .dashboard-parameter { padding: 24px; }
 #page-tabs button:hover { background: var(--slate); }
 .theme-option.current { background: var(--slate); }
 }

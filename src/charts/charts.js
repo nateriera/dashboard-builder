@@ -26,21 +26,30 @@ import { fmtInt, fmt2, fmtCompact } from "./format.js";
 
 // ── Theme-derived helpers ──────────────────────────────────────────────
 
-// Relative luminance of a color string (0 = black, 1 = white).
+// Relative luminance of a color string (0 = black, 1 = white). Accepts
+// #rgb / #rrggbb hex and rgb() / rgba().
 function luminance(css) {
-  const [r, g, b] = css
-    .match(/[\d.]+/g)
-    .slice(0, 3)
-    .map(Number)
-    .map((v) => {
-      v /= 255;
-      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    });
+  const hex = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(css) ? css.slice(1) : null;
+  const channels = hex
+    ? hex.match(hex.length === 3 ? /./g : /../g).map((c) => parseInt(c.length === 1 ? c + c : c, 16))
+    : css.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const [r, g, b] = channels.map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-// Legible text color on a fill: light text on dark fills, ink on light ones.
-const textOn = (fill, t) => (luminance(fill) < 0.4 ? t.onDark : t.ink);
+// Legible text color on a fill: whichever of the theme's light text and ink
+// has the higher WCAG contrast against it.
+const textOn = (fill, t) => {
+  const f = luminance(fill);
+  const contrast = (text) => {
+    const l = luminance(text);
+    return (Math.max(f, l) + 0.05) / (Math.min(f, l) + 0.05);
+  };
+  return contrast(t.onDark) >= contrast(t.ink) ? t.onDark : t.ink;
+};
 
 // Sequential interpolator across the theme's 9-step ramp.
 const seqInterpolate = (t) => interpolateRgbBasis(t.sequential);

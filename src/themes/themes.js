@@ -383,7 +383,7 @@ export const THEMES = [
       "--scrim": "rgba(0,0,0,.45)",
       "--shadow-card": "0 1px 3px rgba(0,0,0,.12)",
       "--shadow-overlay": "0 8px 24px rgba(0,0,0,.16)",
-      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #111111",
+      "--shadow-focus": "0 0 0 2px var(--white), 0 0 0 4px #0072B2",
       "--card-shadow":
         "0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06)",
       ...FONT_TOKENS,
@@ -402,11 +402,11 @@ export const THEMES = [
       mutedLight: "#DEDEDE",
       border: "#C8C8C8",
       grid: "#E8E8E8",
-      // Okabe-Ito, in fixed order. Sky and yellow are for fills only: they are
-      // too light on white for lines or text.
+      // Okabe-Ito, in fixed order. Sky and yellow come last: they are too light
+      // on white for lines or text, so they suit fills only.
       categorical: [
         "#0072B2", "#E69F00", "#009E73", "#D55E00",
-        "#CC79A7", "#56B4E9", "#F0E442", "#000000"
+        "#CC79A7", "#000000", "#56B4E9", "#F0E442"
       ],
       sequential: [
         "#FFFFFF", "#D6E8F3", "#ADD2E6", "#85BBDA", "#61A8CF",

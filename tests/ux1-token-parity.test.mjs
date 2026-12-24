@@ -61,6 +61,7 @@ test('every theme carries its own semantic surface, control and CTA tokens', () 
     plain: { '--bg-canvas':'#F0F0F0', '--bg-surface':'#FFFFFF', '--border-control':'#595959', '--cta-bg':'#111111', '--cta-fg':'#FFFFFF', '--slate-400':'#A6A6A6', '--brush-fill':'rgba(0,114,178,.14)',
       '--ink':'#111111', '--dusk':'#333333', '--periwinkle':'#111111', '--slate':'#DEDEDE', '--slate-50':'#F7F7F7', '--slate-100':'#F0F0F0', '--slate-200':'#DEDEDE', '--slate-300':'#C8C8C8',
       '--slate-500':'#6D6D6D', '--slate-600':'#404040', '--slate-700':'#333333', '--slate-800':'#262626', '--success':'#00755A', '--warning':'#8A5A00', '--danger':'#B33A00',
+      '--shadow-focus':'0 0 0 2px var(--white), 0 0 0 4px #0072B2',
       '--parameter-columns':'minmax(0,1fr) minmax(0,1fr) auto' }
   };
   for (const theme of THEMES) {
@@ -125,4 +126,9 @@ test('Plain: transform-warning text meets 4.5:1 on its 12% tint', () => {
   const text = channels(css['--warning']), card = channels(css['--white']);
   const ratio = (luminance(text.map((c, i) => c * 0.12 + card[i] * 0.88)) + 0.05) / (luminance(text) + 0.05);
   assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}:1`);
+});
+
+test('Plain: series colours keep their fixed order, with sky and yellow last', () => {
+  assert.deepEqual(themeById('plain').chart.categorical,
+    ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#CC79A7', '#000000', '#56B4E9', '#F0E442']);
 });

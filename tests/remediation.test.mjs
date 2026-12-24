@@ -122,6 +122,11 @@ test('R1: all eight donut categories total 48,240, independent of row order', ()
     assert.match(el.textContent,/48,240/); assert.match(el.textContent,/Other/);
   }
   assert.deepEqual(donutParts([{label:'a',value:3},{label:'a',value:2}]),[{label:'a',value:5}]);
+  const slices = (count, rows = count) => Array.from({ length: rows }, (_, i) => ({ label: `c${i % count}`, value: 1 }));
+  assert.equal(renderData('donut', slices(5, 6)).note, '');
+  assert.equal(renderData('donut', slices(5, 180)).note, '');
+  assert.equal(renderData('donut', slices(6)).note, ''); // six slices: nothing folded
+  assert.match(renderData('donut', slices(7)).note, /Other shown/);
   for (const v of [-1,0,null]) assert.throws(()=>donutParts([{label:'a',value:v}]));
 });
 test('R1: neutral units and default zero-inclusive shared domain through registry', async () => {

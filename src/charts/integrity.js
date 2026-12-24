@@ -36,7 +36,12 @@ export function donutParts(rows, label = 'label', value = 'value', max = 6) {
 }
 
 export function renderData(type, rows) {
-  if (type === 'donut') return { rows: donutParts(rows), note: rows.length > 6 ? 'Duplicate categories combined; largest five and Other shown. All contributions retained.' : '' };
+  if (type === 'donut') {
+    const parts = donutParts(rows);
+    // The note is about Other, so it appears only when small categories were folded into it.
+    const folded = new Set(rows.filter(row => row.value != null).map(row => String(row.label ?? 'Unlabeled'))).size > parts.length;
+    return { rows: parts, note: folded ? 'Duplicate categories combined; largest five and Other shown. All contributions retained.' : '' };
+  }
   if (type === 'table' && rows.length > LIMITS.tableRows) return {
     rows: rows.slice(0, LIMITS.tableRows),
     note: `Table is showing first ${LIMITS.tableRows.toLocaleString()} of ${rows.length.toLocaleString()} rows. All rows remain in the source data.`

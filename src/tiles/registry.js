@@ -761,7 +761,7 @@ export const TILE_TYPES = {
       mount(
         el,
         (width, height) =>
-          lineChart(rows, { x: "date", y: "value", stroke: "series", sourceRows: data, width, height, yLabel: options.tileOptions?.yLabel || null, referenceValue: options.tileOptions?.referenceValue, referenceLabel: options.tileOptions?.referenceLabel }),
+          lineChart(rows, { x: "date", y: "value", stroke: rows.some(d => d.series != null) ? "series" : null, sourceRows: data, width, height, yLabel: options.tileOptions?.yLabel || null, referenceValue: options.tileOptions?.referenceValue, referenceLabel: options.tileOptions?.referenceLabel }),
         options
       );
     }

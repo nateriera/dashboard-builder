@@ -176,3 +176,26 @@ test('F24: Share opens with attribution and password in view, a multi-line note,
   await help.locator('summary').click();
   await expect(help).toContainText('One HTML file that opens offline.');
 });
+
+test('Item 11: charts without their optional series or group column never say "undefined"', async ({ page }) => {
+  await ready(page);
+  // The DR2 fixture: 60 days, one number, four repeating regions, no series column.
+  const csv = ['order_date,monthly_sales,region', ...Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)},${i + 1},${['North', 'South', 'East', 'West'][i % 4]}`)].join('\n');
+  await page.locator('#btn-data').click();
+  await page.locator('.data-popover .data-drop input').setInputFiles({ name: 'sales.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  const guide = page.locator('.guided-dialog');
+  await guide.getByRole('button', { name: 'Build selected charts' }).click();
+  await guide.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect(page.locator('.tile svg[aria-label*="over"], .tile svg').first()).toBeVisible();
+  expect(await page.locator('#grid-wrap').evaluate(node => node.textContent.includes('undefined'))).toBe(false);
+  // Every type with an optional column, drawn without it.
+  const said = await page.evaluate(async () => {
+    const { TILE_TYPES } = await import('/src/tiles/registry.js');
+    const rows = Array.from({ length: 12 }, (_, i) => ({ date: `2026-${String(i + 1).padStart(2, '0')}`, value: i + 1, x: i, y: i * 2, label: `Item ${i}` }));
+    const host = document.createElement('div'); host.style.cssText = 'width:600px;height:320px'; document.body.append(host);
+    const found = [];
+    for (const type of ['line', 'area', 'scatter', 'treemap', 'kpi']) { TILE_TYPES[type].render(host, { data: rows, options: {} }); if (/undefined/.test(host.outerHTML)) found.push(type); }
+    host.remove(); return found;
+  });
+  expect(said).toEqual([]);
+});

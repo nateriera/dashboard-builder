@@ -30,7 +30,7 @@ export function openShareModal({ meta, note, attribution = true, trigger, onDown
   const intro = document.createElement('p');
   intro.className = 'share-modal-intro';
   intro.textContent = 'These details appear at the top of the exported file. All are optional.';
-  panel.append(heading, intro, createGuidanceCard('share'));
+  panel.append(heading, intro);
 
   const fields = {};
   const field = (key, labelText, helpText) => {
@@ -38,8 +38,8 @@ export function openShareModal({ meta, note, attribution = true, trigger, onDown
     label.className = 'share-modal-field';
     const name = document.createElement('span');
     name.textContent = labelText;
-    const input = document.createElement('input');
-    input.type = 'text';
+    const input = document.createElement(key === 'note' ? 'textarea' : 'input');
+    if (key === 'note') input.rows = 3; else input.type = 'text';
     input.name = key;
     input.maxLength = key === 'note' ? SHARE_NOTE_MAX_LENGTH : META_MAX_LENGTH;
     input.autocomplete = 'off';
@@ -118,7 +118,7 @@ export function openShareModal({ meta, note, attribution = true, trigger, onDown
   };
   const passwordInput = passwordField('password', 'Password (at least 12 characters)');
   const confirmInput = passwordField('passwordConfirm', 'Confirm password');
-  panel.append(passwordGroup);
+  panel.append(passwordGroup, createGuidanceCard('share', { collapsed: true }));
   // A stale error must not linger once the user starts correcting the fields.
   for (const input of [passwordInput, confirmInput]) {
     input.addEventListener('input', () => { errorEl.hidden = true; });

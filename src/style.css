@@ -1428,6 +1428,7 @@ body.present #grid-wrap #btn-add-chart { display: none; }
 .filter-apply:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .filter-form { display: grid; gap: var(--space-8-10); margin-top: 12px; padding: 12px; border: 1px solid var(--slate-200); border-radius: var(--radius-panel); background: var(--paper); }
 .filter-form > label, .parameter-name-label, .parameter-value-label { display: grid; gap: var(--space-4-5); font-size: 12px; }
+.filters-parameters-link { display: block; width: 100%; margin: 0 0 var(--space-8-10); padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 12px; text-align: left; text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
 .filter-form select, .filter-form input, .dashboard-parameter input { min-width: 0; padding: var(--space-4-6) 8px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; }
 .filter-number-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .filter-number-range[hidden] { display: none; }
@@ -1485,14 +1486,17 @@ body.present #grid-wrap #btn-add-chart { display: none; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  position: relative;
   gap: 4px 20px;
-  padding: 8px 16px 0;
+  padding: 8px 16px;
   border-bottom: 0;
 }
 #app-header .brand { flex: 0 0 auto; }
 #app-header .brand h1 { font-size: 22px; letter-spacing: 0; font-weight: 500; }
 #app-header .header-actions { flex: 1 1 0%; width: 0; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; }
-#app-header #status { order: 3; width: 100%; max-width: none; flex: 0 0 100%; text-align: left; border-top: 1px solid var(--slate-200); padding: 4px 0 6px; }
+/* A passing line below the header: it takes no space and no clicks. */
+#app-header #status { position: absolute; z-index: 30; top: calc(100% + 6px); right: 16px; box-sizing: border-box; width: max-content; max-width: min(640px, calc(100% - 32px)); padding: 6px 10px; border: 1px solid var(--slate-300); border-radius: 6px; background: var(--white); color: var(--slate-600); text-align: left; pointer-events: none; visibility: hidden; }
+#app-header #status.status-visible { visibility: visible; }
 #app-header .persistence-warning { grid-column: 1 / -1; max-width: none; }
 #btn-data { font-size: 13px; }
 #btn-filters { font-size: 13px; }
@@ -1512,6 +1516,13 @@ body.present #grid-wrap #btn-add-chart { display: none; }
   background: var(--white);
   color: var(--ink);
 }
+/* The palette's tip is a line or two; its bullets open from More. */
+.palette-guidance { padding: 8px 10px; font-size: 12px; line-height: 1.4; }
+.palette-guidance > p { margin: 0 0 6px; }
+.palette-guidance > details { margin-top: 6px; }
+.palette-guidance > details:not([open]) { display: inline-block; margin: 0 0 0 10px; }
+.palette-guidance summary, .surface-guidance > summary { cursor: pointer; }
+.palette-guidance h3 { margin-top: 8px; }
 .palette-guidance h3, .surface-guidance h3 { margin: 0 0 6px; font: 500 16px var(--font-display); }
 .palette-guidance ul, .surface-guidance ul { margin: 0 0 8px; padding-left: 18px; color: var(--slate-600); font-size: 12px; }
 .palette-guidance li + li, .surface-guidance li + li { margin-top: 5px; }
@@ -1677,7 +1688,6 @@ body.palette-collapsed #btn-add-chart { display: block; }
 }
 .guided-build-error[hidden] { display: none; }
 @media (max-width: 1100px) {
-  #status { flex: 1 0 100%; max-width: none; text-align: left; }
   .persistence-warning { flex: 1 0 100%; max-width: none; }
 }
 /* UX-7 V1: share-time metadata modal (in front of the HTML export flow). */
@@ -1686,13 +1696,14 @@ body.palette-collapsed #btn-add-chart { display: block; }
 .share-modal-panel h2 { margin: 0; font: 400 20px var(--font-display); letter-spacing: 0.04em; }
 .share-modal-intro { margin: 0; color: var(--slate-600); font-size: 14px; }
 .share-modal-field { display: grid; gap: 4px; color: var(--slate-600); font-size: 13px; }
-.share-modal-field input { min-height: 36px; padding: 6px 10px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: 14px var(--font-body); }
+.share-modal-field textarea { resize: vertical; }
+.share-modal-field :is(input, textarea) { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: 14px var(--font-body); }
 .share-modal-field-group { display: grid; gap: 4px; }
 .share-modal-field-group[hidden] { display: none; }
 .share-modal-help { margin: 0; color: var(--slate-500); font-size: 12px; }
 .share-modal-error { margin: 0; color: var(--danger); font-size: 13px; }
 .share-modal-field:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
-.share-modal-field input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--ink); }
+.share-modal-field input[type="checkbox"] { flex: none; width: 18px; min-height: 18px; accent-color: var(--ink); }
 /* The fields scroll behind the actions, so both buttons show on open. */
 .share-modal-actions { position: sticky; bottom: -24px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin: 0 -24px -24px; padding: 12px 24px; border-top: 1px solid var(--slate-200); background: var(--white); }
 .share-modal-actions button { min-height: 36px; padding: 6px 14px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; cursor: pointer; }
@@ -1767,8 +1778,10 @@ body:not(.present) .tile-note .db-annotation::before { content: ""; float: right
 
 /* S7: real palette preference and full-width, wrapping editable titles. */
 body.palette-hidden #palette { display: none; }
-.canvas-controls { display: flex; align-items: flex-start; gap: 12px; }
-.canvas-controls #page-tabs { flex: 1 1 auto; min-width: 0; }
+.canvas-controls { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 12px; border-bottom: 1px solid var(--slate-200); }
+.canvas-controls #page-tabs { flex: 1 1 auto; min-width: 0; margin: 0; border: 0; }
+#page-name-field { box-sizing: border-box; width: 180px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; }
+#page-name-field[aria-invalid="true"] { border-color: var(--danger); }
 #btn-palette-toggle { flex: 0 0 auto; padding: 8px 10px; border: 1px solid var(--border-control); border-radius: 6px; color: var(--ink); background: var(--bg-surface); font: inherit; cursor: pointer; }
 body.present .canvas-controls { display: none; }
 
@@ -1782,6 +1795,8 @@ body.viewer:not(.present) #viewer-notice:not([hidden]) { display: flex; flex: 0 
 body.viewer :is(#palette, .tile-toolbar, .grid-cell-guides, .grid-guidance, #btn-palette-toggle, #btn-add-page, .brand-sub),
 body.viewer #grid-wrap #btn-add-chart,
 body.viewer #app-header :is(#btn-data, #btn-templates, #btn-save, #btn-import, #btn-clear, #btn-show-guidance, #btn-open-project, #btn-save-project, #btn-save-project-as) { display: none !important; }
+#viewer-empty { display: none; }
+body.viewer:not(.present) #viewer-empty:not([hidden]) { display: block; margin: 0; padding: 32px 16px; color: var(--slate-600); text-align: center; }
 body.viewer #app-header .brand { flex: 1 0 100%; min-width: 0; }
 body.viewer #app-header .brand h1 { white-space: normal; overflow-wrap: anywhere; }
 body.viewer #app-header .header-actions { flex: 1 0 100%; width: auto; margin: 0; flex-wrap: wrap; justify-content: flex-start; }
@@ -1860,7 +1875,10 @@ body.viewer .tile :is(.db-chart-body, .chart-data) { min-width: 0; max-width: 10
 .parameter-consumer-warning p { margin: 0 0 5px; }
 .parameter-consumer-name { font-size: .9em; }
 .parameter-detach-consumers { margin: 5px 6px 0 0; cursor: pointer; }
-.tile-filter-status { margin: 8px 12px 0; padding: 6px 9px; border-left: 3px solid var(--dusk); background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--slate-600); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.tile-filter-status { flex: none; margin: 2px 12px 0; padding: 2px 9px; border-left: 3px solid var(--dusk); background: color-mix(in srgb, var(--dusk) 7%, var(--white)); color: var(--slate-600); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+/* A short tile (mount() has already cut its padding) gives the notice more, so the
+   plot still fits at its minimum height. */
+.tile-filter-status + .tile-chart > .db-card[style*="padding-block"] { padding-block: 3px !important; }
 .tile-filter-status[data-state="ignored"], .tile-filter-status[data-state="unmapped"] { border-left-color: var(--warning); }
 .tile-filter-status[data-state="highlight"] { border-left-color: var(--success); }
 @media (max-width: 480px) { .dashboard-parameter .parameter-type-label { grid-column: 1 / -1; } }

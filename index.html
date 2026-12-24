@@ -64,14 +64,18 @@
     <div id="app-body">
       <aside id="palette" aria-label="Chart palette">
         <h2>Charts</h2>
-        <section id="palette-guidance" class="palette-guidance" aria-labelledby="palette-guidance-title">
-          <h3 id="palette-guidance-title">Build a page</h3>
-          <ul>
-            <li>Choose a chart to add it, or drag it onto the page grid.</li>
-            <li>Use Data source on a chart to connect sample data, a file, or SQL.</li>
-            <li>Share as HTML creates a single file that opens offline.</li>
-          </ul>
-          <button id="btn-hide-guidance" type="button">Hide tips</button>
+        <section id="palette-guidance" class="palette-guidance" aria-label="Tips">
+          <p id="palette-guidance-title" tabindex="-1">Choose a chart to add it, or drag it onto the page.</p>
+          <button id="btn-hide-guidance" type="button">Hide tips <span aria-hidden="true">×</span></button>
+          <details>
+            <summary>More</summary>
+            <h3>Build a page</h3>
+            <ul>
+              <li>Choose a chart to add it, or drag it onto the page grid.</li>
+              <li>Use Data source on a chart to connect sample data, a file, or SQL.</li>
+              <li>Share as HTML creates a single file that opens offline.</li>
+            </ul>
+          </details>
         </section>
         <div id="palette-items"></div>
       </aside>
@@ -92,6 +96,7 @@
             </section>
           </div>
         </div>
+        <p id="viewer-empty" hidden>This board has no charts yet — editing needs a wider screen.</p>
       </main>
     </div>
 

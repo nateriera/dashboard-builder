@@ -170,8 +170,9 @@ test('Desktop parity: saved views capture and restore filters across reloads', a
 test('Desktop parity: pages retain separate tile layouts and page-scoped filters in the offline export', async ({ page, context }) => {
   await ready(page);
   await importJSON(page, envelope([tile('overview-chart', 'bar', 'categorical', 0)]));
-  page.once('dialog', dialog => dialog.accept('Detail'));
   await page.getByRole('button', { name: 'Add dashboard page' }).click();
+  await page.getByLabel('New page name').fill('Detail');
+  await page.keyboard.press('Enter');
   await page.getByRole('tab', { name: 'Detail' }).click();
   await expect(page.locator('.grid-stack-item')).toHaveCount(0);
   await page.locator('.palette-item[data-tile-type="bar"]').click();

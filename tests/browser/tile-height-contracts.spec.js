@@ -101,11 +101,11 @@ test('S3: in edit the note toolbar is a compact corner cluster that keeps the fu
   // The whole note, source line included, is visible with the palette open.
   await expect.poll(async () => { const fit = await noteFit(page); return fit.lines > 0 && fit.sourceBottomOver <= 0 && fit.innerScroll <= 1; }).toBe(true);
   // The toolbar takes no rows from the note: it hangs from the tile's top edge
-  // at the right, clear of GridStack's corner resize grip.
-  const [tile, bar, grip] = await Promise.all([note.locator('.tile').boundingBox(), toolbar.boundingBox(), note.locator('.ui-resizable-ne').boundingBox()]);
+  // at the right, where no corner resize grip competes with it.
+  await expect(note.locator('.ui-resizable-ne, .ui-resizable-n, .ui-resizable-nw')).toHaveCount(0);
+  const [tile, bar] = await Promise.all([note.locator('.tile').boundingBox(), toolbar.boundingBox()]);
   expect(bar.height).toBeLessThanOrEqual(32);
   expect(Math.abs(bar.y - tile.y)).toBeLessThanOrEqual(1);
-  expect(bar.x + bar.width).toBeLessThanOrEqual(grip.x);
   expect(tile.x + tile.width - (bar.x + bar.width)).toBeLessThanOrEqual(30);
   await expect(note.locator('.tile-data-row')).toBeHidden();
   // Symbol labels at a 24px target; accessible names unchanged.

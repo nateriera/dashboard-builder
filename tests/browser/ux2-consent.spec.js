@@ -50,8 +50,9 @@ test('import asks after validation and preserves every stored byte on cancellati
 
 test('guided replacement confirms when only another page has tiles', async ({page}) => {
   await page.goto('/'); await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
-  page.once('dialog', dialog => dialog.accept('Empty page'));
   await page.getByRole('button', {name:'Add dashboard page'}).click();
+  await page.getByLabel('New page name').fill('Empty page');
+  await page.keyboard.press('Enter');
   await expect(page.locator('.grid-stack-item')).toHaveCount(0);
   await page.locator('#btn-data').click();
   await page.locator('.data-popover .data-drop input').setInputFiles({name:'metrics.csv',mimeType:'text/csv',buffer:Buffer.from('region,amount\nWest,12\nEast,20')});
@@ -134,8 +135,9 @@ test('removing a tile names it and respects cancel and confirm', async ({page}) 
 
 test('clear current page preserves other pages and storage across reload', async ({page}) => {
   await page.goto('/'); await expect(page.locator('#status')).toContainText(/Starter dashboard loaded|Layout restored from this browser/);
-  page.once('dialog', dialog => dialog.accept('Detail'));
   await page.getByRole('button',{name:'Add dashboard page'}).click();
+  await page.getByLabel('New page name').fill('Detail');
+  await page.keyboard.press('Enter');
   await page.locator('.palette-item[data-tile-type="bar"]').click();
   await clickHeaderAction(page, '#btn-save');
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('dashboard-builder:layout:v1')));

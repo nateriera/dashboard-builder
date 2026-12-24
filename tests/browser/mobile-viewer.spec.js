@@ -141,7 +141,6 @@ test('G3: a viewer session keeps its filter change and leaves the saved layout b
   const save = async () => {
     await page.locator('.header-more > summary').click();
     await page.locator('#btn-save').click();
-    await page.locator('.header-more > summary').click();
     const { savedAt, filters, ...layout } = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
     return { filters, layout: JSON.stringify(layout) };
   };

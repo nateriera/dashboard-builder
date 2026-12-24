@@ -131,7 +131,7 @@ const COMPACT_LAYOUT = {
   "--option-current-ring": "0 0 0 1px var(--dusk)",
   "--guided-empty-edge": "3px solid var(--periwinkle)",
   "--disabled-opacity": ".5",
-  "--parameter-columns": "minmax(0,1fr) minmax(100px,.55fr) minmax(0,1fr) auto",
+  "--parameter-columns": "minmax(0,1fr) minmax(100px,.55fr) auto",
   "--tab-hover-bg": "color-mix(in srgb, var(--ink) 8%, transparent)",
   "--tab-hover-ink": "var(--ink)",
   "--option-current-bg": "var(--white)",

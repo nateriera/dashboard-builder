@@ -11,8 +11,8 @@ import { clickHeaderAction } from './header-actions.js';
 acceptImportConfirmation(test);
 
 const KEY = 'dashboard-builder:layout:v1';
-const DETACHED_ON_REMOVE = /Detached parameter bindings: extra_exits \(bound filter removed with the deleted tiles?\)\. The parameter and its value were kept\./;
-const DETACHED_ON_READ = 'Detached parameter bindings: extra_exits (bound filter no longer exists). The parameter and its value were kept.';
+const DETACHED_ON_REMOVE = /Some parameter links were removed \(extra_exits\): the parameter values were kept\./;
+const DETACHED_ON_READ = 'Some parameter links were removed (extra_exits): the parameter values were kept.';
 
 async function dismissHint(page) {
   const hint = page.locator('.first-run-hint');
@@ -64,7 +64,7 @@ const unbound = value => ({ name: 'extra_exits', type: 'number', value, min: 0, 
 async function expectRoundTrip(page, browser, value) {
   await page.reload();
   await expect(page.locator('#status')).toContainText('Layout restored from this browser');
-  await expect(page.locator('#status')).not.toContainText('Detached parameter bindings');
+  await expect(page.locator('#status')).not.toContainText('parameter links were removed');
   await expectHealthy(page);
   await expectSavingEnabled(page);
 
@@ -79,7 +79,7 @@ async function expectRoundTrip(page, browser, value) {
     await expect(fresh.locator('#status')).toContainText('Starter dashboard loaded');
     await importLayout(fresh, exported, 'exported.json');
     await expect(fresh.locator('#status')).toContainText('Imported exported.json');
-    await expect(fresh.locator('#status')).not.toContainText('Detached parameter bindings');
+    await expect(fresh.locator('#status')).not.toContainText('parameter links were removed');
     expect((await stored(fresh)).parameters).toEqual([unbound(value)]);
     expect(await storedVerdict(fresh)).toBeNull();
     await expect(await parameterSlider(fresh)).toHaveValue(String(value));
@@ -94,7 +94,7 @@ test('G1 journey: Clear current page on the starter detaches extra_exits, announ
 
   // Surfaced at the moment of loss, and still there after the autosave lands.
   await expect(page.locator('#status')).toContainText(DETACHED_ON_REMOVE);
-  await expect.poll(() => page.evaluate(() => document.getElementById('status').textContent)).toMatch(/^Changes saved in this browser · Detached parameter bindings: extra_exits/);
+  await expect.poll(() => page.evaluate(() => document.getElementById('status').textContent)).toMatch(/^Changes saved in this browser · Some parameter links were removed \(extra_exits\)/);
   await page.waitForTimeout(700);
   await expect(page.locator('#status')).toContainText(DETACHED_ON_REMOVE);
 
@@ -110,7 +110,7 @@ test('G1 journey: Clear current page on the starter detaches extra_exits, announ
   await page.locator('.palette-item[data-tile-type="text"]').click();
   await expect(page.locator('.grid-stack > .grid-stack-item')).toHaveCount(1);
   await expect(page.locator('#status')).toContainText('Changes saved in this browser');
-  await expect(page.locator('#status')).not.toContainText('Detached parameter bindings');
+  await expect(page.locator('#status')).not.toContainText('parameter links were removed');
 
   await expectRoundTrip(page, browser, 0);
 });
@@ -126,7 +126,7 @@ test('G1 variant: deleting only the what-if tile detaches the binding, keeps the
   await whatIf.locator('.tile-remove').click();
   await whatIf.locator('.tile-remove-confirm .tpl-confirm-yes').click();
   await expect(page.locator('.grid-stack > .grid-stack-item')).toHaveCount(4);
-  await expect(page.locator('#status')).toContainText('Detached parameter bindings: extra_exits (bound filter removed with the deleted tile). The parameter and its value were kept.');
+  await expect(page.locator('#status')).toContainText('Some parameter links were removed (extra_exits): the parameter values were kept.');
 
   await expect.poll(() => storedVerdict(page)).toBeNull();
   await expect.poll(async () => (await stored(page)).filters).toEqual([]);
@@ -145,7 +145,7 @@ test('G2 recovery: a stored layout v0.1.0 bricked (bound filter deleted) opens, 
   expect(await storedVerdict(page)).toBe('Parameter extra_exits is bound to missing filter filter-extra-exits.');
 
   await page.reload();
-  await expect(page.locator('#status')).toContainText('Detached parameter bindings: extra_exits (bound filter no longer exists)');
+  await expect(page.locator('#status')).toContainText('Some parameter links were removed (extra_exits)');
   await expect(page.locator('#status')).toContainText(DETACHED_ON_READ);
   await expectHealthy(page);
   await expect(page.locator('.grid-stack > .grid-stack-item')).toHaveCount(5);
@@ -200,7 +200,7 @@ test('G2 control: a different validation failure (duplicate binding owners) stil
   await page.reload();
   await expect(page.locator('#status')).toContainText('Your saved dashboard could not be read');
   await expect(page.locator('[data-corrupt-notice]')).toHaveCount(1);
-  await expect(page.locator('#status')).not.toContainText('Detached parameter bindings');
+  await expect(page.locator('#status')).not.toContainText('parameter links were removed');
 });
 
 test('F1 audit: applying a saved view whose filters lack the bound filter detaches the binding and stays readable', async ({ page }) => {
@@ -218,7 +218,7 @@ test('F1 audit: applying a saved view whose filters lack the bound filter detach
   await page.locator('#btn-saved-views').click();
   await page.locator('#saved-view-picker').selectOption(view.id);
   await page.locator('#btn-apply-view').click();
-  await expect(page.locator('#status')).toContainText('Applied saved view “Before binding”. · Detached parameter bindings: extra_exits (bound filter not in this saved view). The parameter and its value were kept.');
+  await expect(page.locator('#status')).toContainText('Applied saved view “Before binding”. · Some parameter links were removed (extra_exits): the parameter values were kept.');
   await expect.poll(async () => (await stored(page)).parameters).toEqual([unbound(10)]);
   expect(await storedVerdict(page)).toBeNull();
   await page.reload();

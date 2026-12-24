@@ -134,6 +134,12 @@ function openFiltersPopover({ anchor: nextAnchor, filters, parameters, defaultDa
     const note=element("p","filters-help","Choose which charts a filter controls and map each chart to the matching field. Date ranges use calendar dates.");
     panel.append(note);
     if(!filterTiles.length)panel.append(element('p','filters-help','Add a data-backed chart before creating a dashboard filter.'));
+    if(currentParameters.length){
+      const [first]=currentParameters;
+      const link=element('button','filters-parameters-link',`${currentParameters.length} parameter${currentParameters.length===1?'':'s'} · ${first.name} = ${first.value ?? '—'} — edit in Parameters`);
+      link.type='button';link.addEventListener('click',()=>{renderParametersPanel();parametersTab.focus();});
+      panel.append(link);
+    }
     const list=element("div","dashboard-filter-list");
     for(const filter of currentFilters){
       const chip=element("div",filter.source==='crossfilter'?'dashboard-filter-chip crossfilter-chip':'dashboard-filter-chip');

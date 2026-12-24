@@ -34,7 +34,7 @@ const GUIDANCE = {
     tips: [
       'When you brush a range or select marks on a chart, each other chart can filter to the selection, highlight the matching marks, or ignore it. Each chart chooses for itself, here.',
       'A mark click can also inspect the rows behind the mark, or jump to a drill-through page.',
-      'Selections appear as chips in Edit filters, where they can be cleared.'
+      'Selections appear as chips in Filters, where they can be cleared.'
     ]
   },
   transform: {
@@ -78,17 +78,18 @@ export function restoreGuidance() {
 }
 
 let cardCount = 0;
-/** The guidance card for a surface; hidden when that surface is dismissed. */
-export function createGuidanceCard(surface) {
+/** The guidance card for a surface; hidden when that surface is dismissed.
+ *  `collapsed` makes it a closed disclosure under its own heading. */
+export function createGuidanceCard(surface, { collapsed = false } = {}) {
   const { heading, tips } = GUIDANCE[surface];
-  const card = document.createElement('section');
+  const card = document.createElement(collapsed ? 'details' : 'section');
   card.className = 'surface-guidance';
   card.dataset.guidance = surface;
   card.hidden = dismissed.has(surface);
-  const title = document.createElement('h3');
+  const title = document.createElement(collapsed ? 'summary' : 'h3');
   title.id = `guidance-${surface}-${++cardCount}`;
   title.textContent = heading;
-  card.setAttribute('aria-labelledby', title.id);
+  if (!collapsed) card.setAttribute('aria-labelledby', title.id);
   const list = document.createElement('ul');
   for (const tip of tips) {
     const item = document.createElement('li');

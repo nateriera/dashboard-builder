@@ -92,6 +92,16 @@ let statusDroppedOverride = null;
 function paintStatus() {
   const count = statusDroppedOverride ?? [...normalizationDrops.values()].reduce((sum, value) => sum + value, 0);
   statusEl.textContent = statusMessage + (count ? ` · ${blankingNotice(count)}` : '');
+  showStatus();
+}
+// The line floats under the header and leaves after a few seconds, longer for
+// a longer message. Its text stays in place, hidden, until the next one.
+let statusTimer = 0;
+function showStatus() {
+  clearTimeout(statusTimer);
+  const text = statusEl.textContent;
+  statusEl.classList.toggle('status-visible', !!text);
+  if (text) statusTimer = setTimeout(() => statusEl.classList.remove('status-visible'), Math.max(5000, text.length * 60));
 }
 // A detached-binding notice rides along on the save confirmations that its
 // own change triggers ("Changes saved in this browser · …"): the autosave
@@ -103,8 +113,8 @@ function setStatus(msg, { dropped = null, keepBindingNotice = false } = {}) {
   statusDroppedOverride = dropped;
   paintStatus();
 }
-function detachedBindingsNotice(names, reason) {
-  return `Detached parameter bindings: ${names.join(', ')} (${reason}). The parameter${names.length === 1 ? ' and its value were' : 's and their values were'} kept.`;
+function detachedBindingsNotice(names) {
+  return `Some parameter links were removed (${names.join(', ')}): the parameter values were kept.`;
 }
 function announceBindingNotice(notice, prefix = '') {
   bindingNotice = notice;
@@ -147,7 +157,7 @@ const grid = GridStack.init(
     // Drag tiles by their toolbar so chart tooltips/legends stay clickable.
     draggable: { handle: ".tile-toolbar" },
     alwaysShowResizeHandle: true,
-    resizable: { handles: "all" }
+    resizable: { handles: "s,e,se,sw,w" } // none over the toolbar or title
   },
   gridEl
 );
@@ -161,6 +171,7 @@ const hasTileToolbars = () => !isViewer() && !document.body.classList.contains("
 const tileSizing = meta => isViewer() ? "auto" : meta?.sizing; // "auto" draws at natural height
 
 const gridGuidance = document.getElementById('grid-guidance');
+const viewerEmpty = document.getElementById('viewer-empty');
 const emptyGridOverlay = document.createElement('div');
 emptyGridOverlay.className = 'grid-cell-guides';
 emptyGridOverlay.setAttribute('aria-hidden', 'true');
@@ -228,6 +239,7 @@ function syncGridGuidance() {
   measureGridGuides();
   const empty = grid.getGridItems().length === 0;
   gridGuidance.hidden = !empty;
+  viewerEmpty.hidden = !empty; // shown by CSS in the small-screen viewer only
   gridEl.classList.toggle('show-grid-guides', empty || gridGestureActive);
 }
 new ResizeObserver(syncGridGuidance).observe(gridEl);
@@ -1131,9 +1143,15 @@ function tileFilterFeedback(meta, entry, rows) {
   return feedback;
 }
 
+// The notice sits above the chart area, not in it, and goes in before the chart
+// draws: the chart then measures the height that is really left.
+function clearTileFilterFeedback(chartEl) {
+  chartEl.parentElement.querySelector(':scope > .tile-filter-status')?.remove();
+}
 function showTileFilterFeedback(chartEl, meta, entry, rows) {
+  clearTileFilterFeedback(chartEl);
   const feedback = tileFilterFeedback(meta, entry, rows);
-  if (feedback) chartEl.prepend(feedback);
+  if (feedback) chartEl.before(feedback);
 }
 
 function crossfilterValuesFromTarget(target) {
@@ -1293,6 +1311,7 @@ function renderTile(el) {
   const chartEl = el.querySelector(".tile-chart");
   if (!entry || !chartEl) return;
   reportDropped(meta.id, 0);
+  clearTileFilterFeedback(chartEl);
   syncDrillthroughAction(chartEl,meta,[]);
 
   if (entry.noData) {
@@ -1335,12 +1354,12 @@ function renderTile(el) {
   refreshTileDataLabel(meta);
   const prepared=prepareTileRows(meta,data);
   meta.renderRows=prepared.rows;
-  if (prepared.empty) { paintFilteredEmpty(chartEl); showTileFilterFeedback(chartEl,meta,entry,data); return; }
+  showTileFilterFeedback(chartEl,meta,entry,data);
+  if (prepared.empty) { paintFilteredEmpty(chartEl); return; }
   entry.render(chartEl, {
     data: prepared.rows,
     options: { title: meta.title, source: meta.source, tileOptions: meta.tileOptions, sizing: tileSizing(meta), hideTitle: hasTileToolbars(), crossfilterField: entry.crossfilterField }
   });
-  showTileFilterFeedback(chartEl,meta,entry,data);
   wireCrossfilter(chartEl,meta,entry);
 }
 
@@ -1366,9 +1385,9 @@ async function renderQueryTile(el, meta, entry, chartEl) {
     refreshTileDataLabel(meta);
     const prepared=prepareTileRows(meta,rows);
     meta.renderRows=prepared.rows;
-    if (prepared.empty) { paintFilteredEmpty(chartEl); showTileFilterFeedback(chartEl,meta,entry,rows); return; }
-    entry.render(chartEl,{data:prepared.rows,options:options()});
     showTileFilterFeedback(chartEl,meta,entry,rows);
+    if (prepared.empty) { paintFilteredEmpty(chartEl); return; }
+    entry.render(chartEl,{data:prepared.rows,options:options()});
     wireCrossfilter(chartEl,meta,entry);
   };
 
@@ -1500,7 +1519,6 @@ function readLayout(data) {
     return { data: valid, detached };
   }
 }
-const RECOVERED_BINDING_REASON = 'bound filter no longer exists';
 
 // Returns the names of parameters whose dead bindings were detached on read.
 function loadLayout(data, { fit = false } = {}) {
@@ -1515,6 +1533,7 @@ function loadLayout(data, { fit = false } = {}) {
     pageTileCache = new Map(pages.map(page => [page.id, data.tiles.filter(tile => tile.pageId === page.id)]));
     dashboardDefault = validateDashboardDefault(data.defaultDataset);
     filters = data.filters || [];
+    syncFilterCount();
     parameters = data.parameters || [];
     savedViews = data.savedViews || [];
     dashboardMeta = data.meta ? { ...data.meta } : undefined;
@@ -1546,8 +1565,27 @@ function renderPageTabs() {
     tab.addEventListener('click',()=>switchDashboardPage(page.id));nav.append(tab);
   }
   const add=document.createElement('button');add.type='button';add.id='btn-add-page';add.textContent='+';add.title='Add dashboard page';add.setAttribute('aria-label','Add dashboard page');
-  add.addEventListener('click',()=>{const name=window.prompt('Name this dashboard page:')?.trim();if(!name)return;if(name.length>80){setStatus('Page names are limited to 80 characters.');return;}
-    const page={id:`page-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,6)}`,name};pages=[...pages,page];pageTileCache.set(page.id,[]);switchDashboardPage(page.id);scheduleAutosave();});nav.append(add);
+  add.addEventListener('click',()=>openPageNameField(add));nav.append(add);
+}
+// Naming a page happens in the tab strip: Enter adds it, Escape puts + back.
+function openPageNameField(add) {
+  const field=document.createElement('input');field.type='text';field.id='page-name-field';field.placeholder='Page name';field.autocomplete='off';
+  field.setAttribute('aria-label','New page name');
+  const cancel=focusAdd=>{if(!field.isConnected)return;field.replaceWith(add);if(focusAdd)add.focus();};
+  field.addEventListener('keydown',event=>{
+    if(event.isComposing)return;
+    if(event.key==='Escape'){event.preventDefault();cancel(true);return;}
+    if(event.key!=='Enter')return;
+    event.preventDefault();
+    const name=field.value.trim();
+    if(!name){cancel(true);return;}
+    if(name.length>80){field.setAttribute('aria-invalid','true');setStatus('Page names are limited to 80 characters.');return;}
+    const page={id:`page-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,6)}`,name};pages=[...pages,page];pageTileCache.set(page.id,[]);switchDashboardPage(page.id);scheduleAutosave();
+    document.querySelector('#page-tabs [aria-selected="true"]')?.focus();
+  });
+  field.addEventListener('input',()=>field.removeAttribute('aria-invalid'));
+  field.addEventListener('blur',()=>{if(!field.value.trim())cancel(false);});
+  add.replaceWith(field);field.focus();
 }
 function switchDashboardPage(pageId) {
   if(pageId===currentPageId||!pages.some(page=>page.id===pageId))return;
@@ -1673,7 +1711,7 @@ grid.on("removed", (_event, items) => {
     const { parameters: kept, detached } = detachMissingFilterBindings(parameters, filters);
     if (detached.length) {
       setParameters(kept);
-      announceBindingNotice(detachedBindingsNotice(detached, `bound filter removed with the deleted tile${items.length === 1 ? '' : 's'}`));
+      announceBindingNotice(detachedBindingsNotice(detached));
     }
   }
   else scheduleAutosave();
@@ -1760,10 +1798,26 @@ function setGuidanceDismissed(dismissed) {
 }
 try { setGuidanceDismissed(localStorage.getItem(GUIDANCE_DISMISSED_KEY) === '1'); } catch { setGuidanceDismissed(false); }
 document.getElementById('btn-hide-guidance').addEventListener('click', () => setGuidanceDismissed(true));
-btnShowGuidance.addEventListener('click', () => { setGuidanceDismissed(false); restoreGuidance(); document.getElementById('palette-guidance-title').focus?.(); });
+btnShowGuidance.addEventListener('click', () => { setGuidanceDismissed(false); restoreGuidance(); document.getElementById('palette-guidance-title').focus(); });
 
 const headerActions = document.querySelector('.header-actions');
 const moreMenu = document.querySelector('.header-more-menu');
+const moreDetails = document.querySelector('.header-more');
+const moreSummary = moreDetails.querySelector('summary');
+// Any action closes the menu, before its own handler runs. What it opens is
+// then anchored to, and hands focus back to, the menu's button (menuTrigger).
+moreMenu.addEventListener('click', event => {
+  if (!event.target.closest('button')) return;
+  moreDetails.open = false;
+  moreSummary.focus({ preventScroll: true });
+}, true);
+document.addEventListener('pointerdown', event => { if (moreDetails.open && !moreDetails.contains(event.target)) moreDetails.open = false; }, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !moreDetails.open) return;
+  event.preventDefault(); event.stopPropagation();
+  moreDetails.open = false; moreSummary.focus();
+}, true);
+const menuTrigger = button => moreMenu.contains(button) ? moreSummary : button;
 const responsiveActions = document.createElement('div'); responsiveActions.className = 'header-responsive-actions';
 moreMenu.prepend(responsiveActions);
 const responsiveIds = ['btn-data', 'btn-filters', 'btn-present', 'btn-saved-views'];
@@ -1819,8 +1873,8 @@ function openSavedViews() {
   savedViewControls.hidden = false; popover.append(savedViewControls);
   popover.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); closeSavedViews(); } }, true);
   document.body.append(popover); savedViewsPopover = popover;
-  savedViewsAnchorStop = anchorPopover(popover, savedViewsTrigger);
-  savedViewsFocusRelease = focusDialog(popover, savedViewsTrigger);
+  savedViewsAnchorStop = anchorPopover(popover, menuTrigger(savedViewsTrigger));
+  savedViewsFocusRelease = focusDialog(popover, menuTrigger(savedViewsTrigger));
   savedViewsTrigger.setAttribute('aria-expanded', 'true');
   savedViewPicker.focus();
 }
@@ -1886,6 +1940,7 @@ document.getElementById('btn-apply-view')?.addEventListener('click', () => {
   if (!view) { setStatus('Choose a saved view first.'); return; }
   switchDashboardPage(view.currentPageId);
   filters = validateFilters(structuredClone(view.filters));
+  syncFilterCount();
   const dashboardParameters=new Map(parameters.map(parameter=>[parameter.name,parameter]));
   // F1 (saved views): the view's filter snapshot may lack a filter a
   // dashboard parameter is bound to; that binding detaches here.
@@ -1897,7 +1952,7 @@ document.getElementById('btn-apply-view')?.addEventListener('click', () => {
   setTheme(view.theme); refreshThemeButton();
   renderAllTiles(); refreshQueryTiles(); scheduleAutosave();
   const appliedView = `Applied saved view “${view.name}”.` + (view.brokenParameters?.length ? ` Detached parameter bindings: ${view.brokenParameters.join(', ')}.` : '');
-  if (viewBindings.detached.length) announceBindingNotice(detachedBindingsNotice(viewBindings.detached, 'bound filter not in this saved view'), appliedView);
+  if (viewBindings.detached.length) announceBindingNotice(detachedBindingsNotice(viewBindings.detached), appliedView);
   else setStatus(appliedView);
 });
 function dashboardFilterTiles() {
@@ -1919,8 +1974,15 @@ function dashboardFilterTiles() {
     return [{id:meta.id,title:meta.title,pageId:meta.pageId,pageName:pageNames.get(meta.pageId),fields}];
   });
 }
+function syncFilterCount() {
+  const label = filters.length ? `Filters · ${filters.length}` : 'Edit filters';
+  if (btnFilters.textContent === label) return;
+  btnFilters.textContent = label;
+  fitHeaderActions(); // the button's width changed
+}
 function setFilters(next) {
   filters=validateFilters(next);
+  syncFilterCount();
   renderAllTiles();
   scheduleAutosave();
 }
@@ -1958,7 +2020,7 @@ function openFilters(e,anchor) {
       }
     });
 }
-btnFilters?.addEventListener('click',e=>openFilters(e,btnFilters));
+btnFilters?.addEventListener('click',e=>openFilters(e,menuTrigger(btnFilters)));
 function refreshThemeButton() {
   if (btnTheme) btnTheme.textContent = `Theme: ${getTheme().name}`;
 }
@@ -1967,7 +2029,7 @@ if (btnTheme) {
   btnTheme.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleThemePopover({
-      anchor: btnTheme,
+      anchor: menuTrigger(btnTheme),
       current: getThemeId(),
       onSelect: (id) => {
         setTheme(id);
@@ -1982,9 +2044,6 @@ if (btnTheme) {
 if (btnTemplates) {
   btnTemplates.addEventListener("click", (e) => {
     e.stopPropagation();
-    // The modal dialog renders under the open More menu (z-index); close the
-    // menu first so it doesn't float above the gallery (UI pass 2026-10-09).
-    document.querySelector(".header-more")?.removeAttribute("open");
     openTemplateGallery({
       trigger: document.querySelector('.header-more > summary'),
       applyTemplate,
@@ -2150,7 +2209,7 @@ if (btnData) {
   btnData.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleDashboardPopover({
-      anchor: btnData,
+      anchor: menuTrigger(btnData),
       current: dashboardDefault,
       currentName: dashboardDefaultName(),
       sampleKeys: CORE_DATASET_KEYS,
@@ -2495,7 +2554,7 @@ async function importLayoutText(name, text) {
     if (restored) bits.push(`${restored} dataset${restored === 1 ? "" : "s"}`);
     if (restoredQueries) bits.push(`${restoredQueries} quer${restoredQueries === 1 ? "y" : "ies"}`);
     const imported = `Imported ${name}` + (bits.length ? ` (${bits.join(", ")} restored)` : "");
-    if (detached.length) announceBindingNotice(detachedBindingsNotice(detached, RECOVERED_BINDING_REASON), imported);
+    if (detached.length) announceBindingNotice(detachedBindingsNotice(detached), imported);
     else setStatus(imported);
     return true;
   } catch (err) {
@@ -2821,7 +2880,7 @@ function starterLayout() {
   } else if (recoveredBindings.length) {
     // F3: the stored layout was readable once its dead binding was detached.
     // Write the healed layout back so the next launch reads it directly.
-    announceBindingNotice(detachedBindingsNotice(recoveredBindings, RECOVERED_BINDING_REASON), 'Layout restored from this browser · Stored locally');
+    announceBindingNotice(detachedBindingsNotice(recoveredBindings), 'Layout restored from this browser · Stored locally');
     scheduleAutosave();
   } else {
     setStatus('Layout restored from this browser · Stored locally');

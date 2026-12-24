@@ -20,6 +20,7 @@ test('S6: starter and all templates keep whole axis titles and legible ticks in 
    await card.getByRole('button',{name:'Use template'}).click();
    await card.getByRole('button',{name:'Replace',exact:true}).click();
    await expect(page.locator('#status')).toContainText('Applied template');
+   await page.mouse.move(0,0);
   }
   await page.evaluate(()=>document.fonts.ready);
   for(const state of ['edit','compose','present']){

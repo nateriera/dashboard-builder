@@ -49,9 +49,7 @@ test('dashboard data copy reports live default and own-data tile counts', async 
   await page.locator('.palette-item[data-tile-type="bar"]').click();
   await page.locator('#btn-data').click();
   const popover = page.getByRole('dialog', {name: 'Dashboard data'});
-  await expect(popover.locator('.data-sql-note').first()).toContainText('1 tile follows dashboard data and 5 use their own data');
-  await expect(popover.locator('.data-sql-note').first()).toContainText('updates the following tile');
-  await expect(popover.locator('.data-sql-note').first()).toContainText('5 tiles with their own data stay unchanged');
+  await expect(popover.locator('.data-sql-note').first()).toHaveText('1 tile follows dashboard data and 5 use their own data.');
 });
 
 test('clicking a palette item scrolls the new tile into view and focuses its title', async ({page}) => {

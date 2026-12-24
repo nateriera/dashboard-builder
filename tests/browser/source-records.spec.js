@@ -139,10 +139,11 @@ test('S3: guided chart datasets retain every raw column and source views preserv
   await page.locator('.data-popover .data-drop input').setInputFiles({ name:'guided-source-records.csv',mimeType:'text/csv',buffer:Buffer.from(sourceCsv) });
   const dialog = page.locator('.guided-dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.guided-suggestion')).toHaveCount(1);
+  await expect(dialog.locator('.guided-suggestion')).toHaveCount(3);
+  for (const type of ['donut','kpi']) await dialog.locator(`.guided-suggestion input[value="${type}"]`).uncheck();
   await dialog.getByLabel('Bar chart: Label column', {exact:true}).selectOption('region');
-  page.once('dialog', event => event.accept());
   await dialog.getByRole('button', { name:'Build selected charts',exact:true }).click();
+  await dialog.getByRole('button', { name:'Replace',exact:true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('.tile')).toHaveCount(1);
   const tile = page.locator('.tile');

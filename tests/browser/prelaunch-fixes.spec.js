@@ -80,9 +80,9 @@ test('prelaunch: starter templates show bundled images and user templates keep s
   await expect(page.locator('.tpl-preview.has-screenshot img')).toHaveCount(11);
   const names = await page.locator('.tpl-card .tpl-card-name').allTextContents();
   expect(names.slice(0, 11)).toEqual([
-    'Homeless system performance (CoC)', 'Behavioral health quality (CCBHC)', 'Health center quality (UDS)',
-    'Overdose & SUD community surveillance', 'Community health by place', 'Program outcomes & funder report',
-    'System flow: inflow, outflow & actively homeless', 'City services: 311 operations',
+    'Homeless system performance (CoC)', 'System flow: inflow, outflow & actively homeless',
+    'Behavioral health quality (CCBHC)', 'Health center quality (UDS)', 'Overdose & SUD community surveillance',
+    'Community health by place', 'Program outcomes & funder report', 'City services: 311 operations',
     'Performance scorecard (targets & thresholds)', 'Executive overview', 'Sales performance'
   ]);
   await page.waitForFunction(() => [...document.querySelectorAll('.tpl-preview img')]

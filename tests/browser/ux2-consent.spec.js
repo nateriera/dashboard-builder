@@ -56,10 +56,9 @@ test('guided replacement confirms when only another page has tiles', async ({pag
   await page.locator('#btn-data').click();
   await page.locator('.data-popover .data-drop input').setInputFiles({name:'metrics.csv',mimeType:'text/csv',buffer:Buffer.from('region,amount\nWest,12\nEast,20')});
   const guide = page.locator('.guided-dialog'); await expect(guide).toBeVisible();
-  let message = '';
-  page.once('dialog', async dialog => { message = dialog.message(); await dialog.dismiss(); });
   await guide.getByRole('button', {name:'Build selected charts'}).click();
-  await expect.poll(() => message).toContain('Replace the current dashboard');
+  await expect(guide.getByRole('heading', {name:'Replace the current dashboard?'})).toBeVisible();
+  await guide.getByRole('button', {name:'Cancel',exact:true}).click();
   await expect(guide).toBeVisible();
   await expect(page.locator('.grid-stack-item')).toHaveCount(0);
 });

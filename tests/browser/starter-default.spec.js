@@ -46,14 +46,15 @@ test('fresh profile: opens the homeless-response dashboard with its what-if para
   await expect(donut.locator('.db-donut')).toContainText('555');
 });
 
-test('fresh profile: Share as HTML opens with blank metadata (the default carries no author, title or period)', async ({ page }) => {
+test('fresh profile: Share as HTML opens with the dashboard title only (the default carries no author or period)', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#status')).toContainText('Starter dashboard loaded');
   await dismissHint(page);
   await page.locator('#btn-export-html').click();
   const dialog = page.getByRole('dialog', { name: 'Share as HTML' });
   await expect(dialog).toBeVisible();
-  for (const label of ['Dashboard title', 'Prepared by', 'Data period']) await expect(dialog.getByLabel(label, { exact: true })).toHaveValue('');
+  await expect(dialog.getByLabel('Dashboard title', { exact: true })).toHaveValue('Meridian County homeless response');
+  for (const label of ['Prepared by', 'Data period']) await expect(dialog.getByLabel(label, { exact: true })).toHaveValue('');
 });
 
 test('saved profile: a stored layout opens exactly as stored, not the new default', async ({ page }) => {

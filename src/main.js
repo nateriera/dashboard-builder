@@ -2,7 +2,7 @@ import { validateLayout, assertNoCollisions } from "./data/layout.js";
 import { decodeLayoutFile } from './data/layoutImport.js';
 import { validateFilters, applyFilters, distinctValues, filterFieldType, sortAndLimitRows } from "./data/filters.js";
 import { validateParameters, substituteParameters } from "./data/parameters.js";
-import { detachMissingFilterBindings, isMissingFilterBindingError } from "./data/parameterBindings.js";
+import { bindingFilterValues, detachMissingFilterBindings, isMissingFilterBindingError, parameterFilterBinding } from "./data/parameterBindings.js";
 import { datasetVersion, listDatasets, storageIssues, rollbackDatasets, subscribeDatasetChanges } from "./data/store.js";
 import { querySnapshot, rollbackQueries, serializeQueries } from "./data/queries.js";
 import { LIMITS } from "./data/limits.js";
@@ -1906,14 +1906,14 @@ function setFilters(next) {
 }
 function setParameters(next) {
   parameters=validateParameters(next);
+  syncPresentParameters();
   refreshQueryTiles();
   scheduleAutosave();
 }
-if (btnFilters) {
-  btnFilters.addEventListener('click',e=>{
+function openFilters(e,anchor) {
     e.stopPropagation();
     toggleFiltersPopover({
-      anchor:btnFilters,
+      anchor,
       filters,
       parameters,
       defaultDataset:dashboardDefault,
@@ -1937,8 +1937,8 @@ if (btnFilters) {
         return {queries:listQueries(),savedViews};
       }
     });
-  });
 }
+btnFilters?.addEventListener('click',e=>openFilters(e,btnFilters));
 function refreshThemeButton() {
   if (btnTheme) btnTheme.textContent = `Theme: ${getTheme().name}`;
 }
@@ -2570,26 +2570,105 @@ document.getElementById("btn-clear").addEventListener("click", async () => {
 // ── Present mode ─────────────────────────────────────────────────────────
 const btnPresent = document.getElementById("btn-present");
 const btnExitPresent = document.getElementById("btn-exit-present");
-// The dashboard's own title, above the grid. Nothing shows when none is set.
-const presentTitle = document.createElement("header");
-presentTitle.id = "present-title";
-presentTitle.hidden = true;
-presentTitle.append(document.createElement("h1"));
-document.getElementById("app-body").before(presentTitle);
+// Present's one piece of chrome: title, page tabs, number parameters, filters
+// and the way out. The tabs are the editor's own, moved here while presenting.
+const pageTabs = document.getElementById("page-tabs");
+const pageTabsHome = pageTabs.parentElement;
+const presentBar = document.createElement("header");
+presentBar.id = "present-bar";
+presentBar.hidden = true;
+const presentTitle = document.createElement("h1");
+const presentParameters = document.createElement("div");
+presentParameters.className = "present-parameters";
+const presentFilters = document.createElement("button");
+presentFilters.type = "button";
+presentFilters.id = "btn-present-filters";
+presentFilters.textContent = "Filters & parameters";
+presentFilters.addEventListener("click", event => openFilters(event, presentFilters));
+btnExitPresent.textContent = "Exit";
+btnExitPresent.title = "Exit present mode (Escape)";
+btnExitPresent.setAttribute("aria-label", "Exit present mode");
+presentBar.append(presentTitle, presentParameters, presentFilters, btnExitPresent);
+document.getElementById("app-body").before(presentBar);
+
+function presentName() {
+  return dashboardMeta?.title?.trim() || (currentProjectPath && baseName(currentProjectPath).replace(/\.[^.]+$/, "")) || "Dashboard";
+}
+
+// The same two steps as the filters popover: the value, then its bound filter.
+function setPresentParameter(name, value) {
+  const parameter = parameters.find(item => item.name === name);
+  if (!parameter || !Number.isFinite(value)) { syncPresentParameters(); return; }
+  let next = parameter.integer ? Math.round(value) : value;
+  next = Math.min(parameter.max ?? Infinity, Math.max(parameter.min ?? -Infinity, next));
+  if (next === parameter.value) { syncPresentParameters(); return; }
+  setParameters(parameters.map(item => item === parameter ? { ...item, value: next } : item));
+  const filterId = parameterFilterBinding(parameter)?.filterId;
+  if (filters.some(filter => filter.id === filterId)) {
+    setFilters(filters.map(filter => filter.id === filterId ? { ...filter, values: bindingFilterValues({ ...parameter, value: next }) } : filter));
+  }
+}
+
+function syncPresentParameters() {
+  if (!document.body.classList.contains("present")) return;
+  const numbers = parameters.filter(parameter => parameter.type === "number");
+  const shape = JSON.stringify(numbers.map(({ name, min, max, step, integer }) => [name, min, max, step, integer]));
+  // Keep the controls while only values change, so a slider keeps its focus.
+  if (presentParameters.dataset.shape !== shape) {
+    presentParameters.dataset.shape = shape;
+    presentParameters.replaceChildren(...numbers.map(parameter => {
+      const group = document.createElement("div");
+      group.className = "present-parameter";
+      group.dataset.parameter = parameter.name;
+      const name = document.createElement("span");
+      name.textContent = parameter.name;
+      group.append(name);
+      const input = (type, label) => {
+        const control = document.createElement("input");
+        control.type = type;
+        for (const key of ["min", "max"]) if (parameter[key] !== undefined) control[key] = String(parameter[key]);
+        control.step = String(parameter.step ?? (parameter.integer ? 1 : "any"));
+        control.setAttribute("aria-label", `${label} for ${parameter.name}`);
+        control.addEventListener("change", () => setPresentParameter(parameter.name, control.value === "" ? NaN : Number(control.value)));
+        group.append(control);
+        return control;
+      };
+      const slider = parameter.min !== undefined && parameter.max !== undefined ? input("range", "Slider") : null;
+      const number = input("number", "Value");
+      slider?.addEventListener("input", () => { number.value = slider.value; });
+      return group;
+    }));
+  }
+  for (const [index, group] of [...presentParameters.children].entries()) {
+    for (const control of group.querySelectorAll("input")) control.value = String(numbers[index].value);
+  }
+}
+
+// Switching pages rebuilds the tabs; keep keyboard focus on the chosen one.
+pageTabs.addEventListener("click", () => {
+  if (document.body.classList.contains("present")) pageTabs.querySelector('[aria-selected="true"]')?.focus();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.defaultPrevented || !document.body.classList.contains("present")) return;
+  // Escape closes an open dialog first (its own handler does that).
+  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+  setPresent(false);
+});
 
 function setPresent(on) {
   document.body.classList.toggle("present", on);
-  resizeTileTitles();
   btnExitPresent.hidden = !on;
-  const title = dashboardMeta?.title?.trim() || "";
-  presentTitle.firstElementChild.textContent = title;
-  presentTitle.hidden = !on || !title;
+  presentBar.hidden = !on;
+  presentTitle.textContent = presentName();
+  if (on) { presentTitle.after(pageTabs); syncPresentParameters(); } else pageTabsHome.append(pageTabs);
+  resizeTileTitles();
   grid.setStatic(on); // locks drag + resize
+  closeFiltersPopover();
   if (on) {
     closeTileInspector();
     closeDashboardPopover();
     closeThemePopover();
-    closeFiltersPopover();
     closeTemplateGallery();
     closeGuidedStart();
     gridEl.tabIndex = -1;
@@ -2598,12 +2677,9 @@ function setPresent(on) {
     const focusTarget = btnPresent.closest('.header-more')?.querySelector('summary') || btnPresent;
     focusTarget.focus();
   }
-  // Charts keep their rendered width; re-render in case chrome changes it.
-  requestAnimationFrame(() =>
-    gridEl.querySelectorAll(".grid-stack-item").forEach((el) => {
-      renderTile(el);
-    })
-  );
+  // Charts keep their rendered size; redraw them now, before the first paint
+  // without (or with) the tile toolbars.
+  gridEl.querySelectorAll(".grid-stack-item").forEach(renderTile);
 }
 
 btnPresent.addEventListener("click", () => setPresent(true));

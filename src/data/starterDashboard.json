@@ -2,6 +2,9 @@
   "app": "dashboard-builder",
   "version": 5,
   "rowHeight": 24,
+  "meta": {
+    "title": "Meridian County homeless response"
+  },
   "defaultDataset": {
     "kind": "dataset",
     "ref": "flowEntriesByGroup"

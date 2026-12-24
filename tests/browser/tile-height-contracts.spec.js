@@ -129,3 +129,72 @@ test('S3: in edit the note toolbar is a compact corner cluster that keeps the fu
   await expect(confirm).toHaveCount(0);
   expect((await toolbar.boundingBox()).width).toBeLessThan(140);
 });
+
+// ── DR3: plotted charts of fixed height ──────────────────────────────────
+// The KPI contract above, for charts with axes: the plot (axis text included),
+// the legend and the one-line data row all sit inside the tile, unscrolled.
+async function plotSpill(page, id) {
+  return page.locator(`[gs-id="${id}"]`).evaluate(item => {
+    const body = item.querySelector('.tile-chart');
+    const box = body.getBoundingClientRect();
+    const problems = [];
+    if (body.scrollHeight > body.clientHeight) problems.push(`inner vertical scroll ${body.scrollHeight - body.clientHeight}px`);
+    const plot = [...body.querySelectorAll('.db-chart-body svg')].sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
+    if (!plot) return { problems: ['no plot'] };
+    const summary = body.querySelector('details.chart-data > summary');
+    for (const el of [plot, summary, ...plot.querySelectorAll('text'), ...body.querySelectorAll('.db-chart-body figure > *')]) {
+      const r = el.getBoundingClientRect();
+      if (r.top < box.top - 1 || r.bottom > box.bottom + 1) problems.push(`${el.tagName} "${el.textContent.trim().slice(0, 30)}" crosses the tile`);
+    }
+    // Axis text belongs above the data row, not under it.
+    const axisBottom = Math.max(...[...plot.querySelectorAll('text')].map(el => el.getBoundingClientRect().bottom));
+    if (axisBottom > summary.getBoundingClientRect().top) problems.push('axis text runs into the data row');
+    const lineHeight = parseFloat(getComputedStyle(summary).lineHeight);
+    const lines = Math.round(summary.getBoundingClientRect().height / lineHeight);
+    if (lines !== 1) problems.push(`data row takes ${lines} lines`);
+    return { problems, plotHeight: Math.round(plot.getBoundingClientRect().height), tileBody: body.clientHeight, label: summary.textContent, font: getComputedStyle(summary).fontFamily };
+  });
+}
+
+// Grid rows: the starter's shortest charts, its tallest, and a tall tile.
+const HEIGHTS = { short: 14, starter: 16, tall: 24 };
+test('DR3: line and bar tiles keep plot, axis titles and a one-line data row inside the tile at three heights, edit and present', async ({ page }, info) => {
+  const tiles = Object.entries(HEIGHTS).flatMap(([name, h], i) => {
+    const y = Object.values(HEIGHTS).slice(0, i).reduce((sum, value) => sum + value, 0);
+    return [
+      { id: `line-${name}`, type: 'line', title: 'A long chart title that would wrap the data row if the row still repeated it', dataset: 'timeseries', tileOptions: { yLabel: 'Requests received' }, x: 0, y, w: 6, h },
+      { id: `bar-${name}`, type: 'bar', title: 'Requests by category', dataset: 'categorical', x: 6, y, w: 6, h }
+    ];
+  }).map(tile => ({ ...tile, sizing: 'manual', binding: { mode: 'explicit', ref: tile.dataset } }));
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText('Starter dashboard loaded');
+  await page.locator('#file-import').setInputFiles({ name: 'heights.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'dashboard-builder', version: 3, rowHeight: 24, tiles })) });
+  await expect(page.locator('#status')).toContainText('Imported');
+  const matrix = [];
+  for (const mode of ['edit', 'present']) {
+    if (mode === 'present') { await clickHeaderAction(page, '#btn-present'); await expect(page.locator('body')).toHaveClass(/present/); }
+    for (const { id } of tiles) {
+      await expect.poll(async () => (await plotSpill(page, id)).problems, { message: `${id}, ${mode}` }).toEqual([]);
+      const cell = await plotSpill(page, id);
+      expect(cell.label).toMatch(/^View data \(\d+ rows\)$/);
+      expect(cell.font).toContain('Inter');
+      matrix.push({ mode, id, ...cell });
+    }
+  }
+  await info.attach('height-matrix', { body: JSON.stringify(matrix, null, 1), contentType: 'application/json' });
+  if (process.env.HEIGHT_MATRIX) await fs.writeFile(process.env.HEIGHT_MATRIX, JSON.stringify(matrix, null, 1));
+});
+
+test('DR3: every starter chart fits its tile, and Present paints each at its final size in the first frame', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText('Starter dashboard loaded');
+  for (const id of ['count', 'what-if', 'flow']) await expect.poll(async () => (await plotSpill(page, id)).problems, { message: `${id}, edit` }).toEqual([]);
+  const heights = () => [...document.querySelectorAll('.db-chart-body svg')].map(svg => svg.getBoundingClientRect().height);
+  const first = await page.evaluate(measure => {
+    document.getElementById('btn-present').click();
+    return new Promise(resolve => requestAnimationFrame(() => resolve(new Function(`return (${measure})()`)())));
+  }, heights.toString());
+  for (const id of ['count', 'what-if', 'flow']) await expect.poll(async () => (await plotSpill(page, id)).problems, { message: `${id}, present` }).toEqual([]);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(heights)).toEqual(first);
+});

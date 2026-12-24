@@ -39,20 +39,21 @@ test('dashboard data popover follows a moving anchor', async ({page}) => {
   }).toBeLessThanOrEqual(2);
 });
 
-test('present mode closes editor popovers, hides page navigation and restores focus on exit', async ({page}) => {
+test('present mode closes editor popovers, keeps page navigation in its bar and restores focus on exit', async ({page}) => {
   await ready(page);
   await page.locator('#btn-filters').click();
   await expect(page.getByRole('dialog',{name:'Dashboard filters and parameters'})).toBeVisible();
   const trigger=page.locator('#btn-present');
   await trigger.click();
   await expect(page.getByRole('dialog',{name:'Dashboard filters and parameters'})).toHaveCount(0);
-  await expect(page.locator('#page-tabs')).toBeHidden();
+  await expect(page.locator('#present-bar #page-tabs')).toBeVisible();
   await expect(page.locator('#btn-add-page')).toBeHidden();
   await expect(page.locator('.grid-stack')).toBeFocused();
   const exit=page.locator('#btn-exit-present');
   await expect(exit).toBeVisible();
   await exit.focus(); await expect(exit).toBeFocused();
   await exit.click();
-  await expect(page.locator('#page-tabs')).toBeVisible();
+  await expect(page.locator('.canvas-controls #page-tabs')).toBeVisible();
+  await expect(page.locator('#btn-add-page')).toBeVisible();
   await expect(page.locator('.header-more > summary')).toBeFocused();
 });

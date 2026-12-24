@@ -17,11 +17,12 @@ const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'ut
 const starter = read('../src/data/starterDashboard.json');
 const example = read('../docs/examples/meridian-homeless-response.json');
 
-test('starter: the default is the canonical example dashboard, without share metadata', () => {
+test('starter: the default is the canonical example dashboard, titled but without an author or period', () => {
   const { meta, savedAt, omittedDependencies, ...rest } = example;
-  assert.deepEqual(starter, rest, 'src/data/starterDashboard.json and docs/examples/meridian-homeless-response.json differ beyond meta/savedAt');
-  assert.equal(starter.meta, undefined, 'a default must not prefill another author\'s title, name or period into Share as HTML');
-  assert.ok(meta.title, 'the example keeps its own share metadata');
+  const { meta: starterMeta, ...starterRest } = starter;
+  assert.deepEqual(starterRest, rest, 'src/data/starterDashboard.json and docs/examples/meridian-homeless-response.json differ beyond meta/savedAt');
+  assert.deepEqual(starterMeta, { title: 'Meridian County homeless response' }, 'a default must not prefill another author\'s name or period into Share as HTML');
+  assert.equal(meta.title, starterMeta.title, 'the example carries the same title');
 });
 
 test('starter: validates as a version 5 layout with five tiles that fit one present-mode screen', () => {

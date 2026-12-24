@@ -37,7 +37,8 @@ import {
   dataTableChart,
   textAnnotation,
   kpiRow,
-  card
+  card,
+  drawAtFixedHeight
 } from "../charts/charts.js";
 
 import categorical from "../data/categorical.json";
@@ -683,10 +684,13 @@ function mount(el, chartFn, options) {
   const frame = card(document.createElement('span'), { title: options.hideTitle ? null : options.title, source: options.source });
   el.append(frame);
   const width = Math.max(120, (el.clientWidth || 640) - 32);
-  const chrome = frame.querySelector('.db-chart-head').offsetHeight + (frame.querySelector('.db-chart-source')?.offsetHeight || 0) + 48;
-  const preferred = options.preferredHeight || 260;
-  const height = options.sizing === 'auto' || !el.clientHeight ? preferred : Math.max(100, el.clientHeight - chrome - (options.footerHeight ?? 40) - (options.legendSpace || 0));
-  frame.querySelector('.db-chart-body').replaceChildren(chartFn(width, height));
+  const body = frame.querySelector('.db-chart-body');
+  if (options.sizing === 'auto' || !el.clientHeight) { body.replaceChildren(chartFn(width, options.preferredHeight || 260)); return; }
+  // A tile of fixed height: whatever the card, legend and data row do not take.
+  const room = () => el.clientHeight - (frame.getBoundingClientRect().height - body.getBoundingClientRect().height) - (options.footerHeight ?? 40) - (options.legendSpace || 0) - 4;
+  let height = room();
+  if (height < 160) { frame.style.paddingBlock = '8px'; height = room(); } // short tiles give their padding to the plot
+  body.replaceChildren(drawAtFixedHeight(() => chartFn(width, Math.max(100, Math.floor(height)))));
 }
 
 export const TILE_TYPES = {
@@ -1092,13 +1096,15 @@ for (const [type, entry] of Object.entries(TILE_TYPES)) {
     if (!entry.dynamicFields && !entry.noData) {
       const known = new Set(entry.fields.map(field => field.key));
       const sourceFields = [...new Set(data.flatMap(row => Object.keys(row)))].filter(key => !known.has(key)).map(key => ({ key }));
-      el.append(previousDetails || chartData(data,[...entry.fields,...sourceFields],options.title));
+      el.append(previousDetails || chartData(data,[...entry.fields,...sourceFields],options.title,{titled:!el.closest('.tile')})); // the tile shows its title; exports keep it here
     }
     if (options.sizing !== 'auto' && el.clientHeight && el.querySelector('.db-card')) {
       const extras = [...el.children].filter(node => !node.classList.contains('db-card'));
       const footerHeight = extras.reduce((sum, node) => {
         const css = getComputedStyle(node);
-        return sum + node.getBoundingClientRect().height + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
+        // An opened data table scrolls below the plot rather than squeezing it.
+        const measured = node.matches('details[open]') ? node.querySelector('summary') : node;
+        return sum + measured.getBoundingClientRect().height + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
       }, 0);
       let legendSpace = 0;
       if (type === 'donut') {

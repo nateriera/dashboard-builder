@@ -168,7 +168,7 @@ body {
 
 .header-actions button,
 .header-actions select,
-#btn-exit-present,
+#present-bar > button,
 .header-more > summary {
   font-family: var(--font-body);
   font-size: var(--text-ui);
@@ -184,7 +184,7 @@ body {
 
 .header-actions button:hover,
 .header-actions select:hover,
-#btn-exit-present:hover {
+#present-bar > button:hover {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .header-action-group { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-4-6); }
@@ -452,15 +452,29 @@ body.present #palette {
 
 body.present #grid-wrap { padding: var(--space-16-20); }
 
-body.present .tile-toolbar { display: none; }
+body.present .tile-toolbar,
+body.present #grid-wrap #btn-add-chart { display: none; }
 
-#btn-exit-present {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 1000;
-  box-shadow: var(--shadow-overlay);
+#present-bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 20px; border-bottom: 1px solid var(--slate-200); background: var(--white); }
+#present-bar[hidden] { display: none; }
+#present-bar h1 { flex: 1 1 200px; min-width: 0; margin: 0; font: 400 20px/1.25 var(--font-display); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+#present-bar #page-tabs { flex: 0 1 auto; flex-wrap: wrap; margin: 0; border: 0; }
+#present-bar #btn-add-page { display: none; }
+.present-parameters { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.present-parameters:empty { display: none; }
+.present-parameter { display: flex; align-items: center; gap: 8px; color: var(--ink); font: 500 var(--text-ui) var(--font-body); }
+.present-parameter input[type="range"] { width: 120px; accent-color: var(--dusk); }
+.present-parameter input[type="number"] { width: 72px; padding: 4px 6px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+/* A phone keeps the way out beside the title. */
+@media (max-width: 600px) {
+  #present-bar { padding: 8px 12px; }
+  #present-bar h1 { flex-basis: calc(100% - 80px); max-width: calc(100% - 80px); }
+  #present-bar #btn-exit-present { order: 1; }
+  #present-bar :is(#page-tabs, .present-parameters, #btn-present-filters) { order: 2; }
 }
+
+/* In a tile the data row is one line in the UI font; the tile carries the title. */
+.tile > .tile-chart > .chart-data:not(.chart-drillthrough) > summary { font-family: var(--font-body); font-size: 13px; line-height: 1.4; white-space: nowrap; }
 
 /* ── Data popover (tile Samples/Upload) ─────────────────────────────── */
 .data-popover {
@@ -1432,7 +1446,6 @@ body.present .tile-toolbar { display: none; }
    card's label/description text never started a drag. Routing hits to the
    card itself makes the whole card a grab surface. */
 .palette-item > * { pointer-events: none; }
-body.present #page-tabs { display: none; }
 
 @scope (:root[data-theme], :root:not([data-theme])) {
 /* UX-6 builder chrome, shared by every theme. */
@@ -1749,9 +1762,6 @@ body.present .canvas-controls { display: none; }
 .dashboard-filters-popover .data-tabs { gap: 4px; }
 .dashboard-filters-popover .data-tab { padding: 8px 8px; }
 
-/* Present mode's title band. The exit control is fixed at its right end. */
-#present-title { flex: 0 0 auto; padding: 16px 176px 0 28px; }
-#present-title h1 { margin: 0; font: 400 24px/1.25 var(--font-display); letter-spacing: 0.04em; overflow-wrap: anywhere; }
 
 /* Parameter editor, consumer warning and filter status, every theme. */
 /* The filters popover keeps its own, shorter cap. */

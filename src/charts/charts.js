@@ -253,6 +253,16 @@ function wrapAxisTitle(label, room, font) {
   return lines.join("\n");
 }
 
+// A tile of fixed height budgets its plot's whole outer height. While that plot
+// is drawn, axisLayout takes the axis margins out of the height instead of
+// adding them to it. Charts sized to their content (exports, auto tiles) grow.
+let outerHeightFixed = false;
+export function drawAtFixedHeight(draw) {
+  const previous = outerHeightFixed;
+  outerHeightFixed = true;
+  try { return draw(); } finally { outerHeightFixed = previous; }
+}
+
 function axisLayout(options, theme) {
   const { width = 640, x, y } = options;
   const font = `13px ${theme.fonts.body}`;
@@ -260,7 +270,7 @@ function axisLayout(options, theme) {
   const nextX = { ...x, label: wrapAxisTitle(x.label, room, font) };
   const nextY = { ...y, label: wrapAxisTitle(y.label, room, font) };
   const top = nextY.label ? nextY.label.split("\n").length * 16 + 12 : 20;
-  const bottom = nextX.label ? nextX.label.split("\n").length * 16 + 40 : ["time", "utc"].includes(x.type) ? 48 : 30;
+  const bottom = nextX.label ? nextX.label.split("\n").length * 16 + 40 : ["time", "utc"].includes(x.type) ? (outerHeightFixed ? 36 : 48) : 30;
   const yTickDomain = options.yTickDomain ?? y.domain;
   const numericY = yTickDomain?.every(value => typeof value === "number");
   const yTickWidth = numericY ? Math.max(0, ...yTickDomain.map(value => labelWidth(
@@ -272,14 +282,17 @@ function axisLayout(options, theme) {
   const marginBottom = Math.max(options.marginBottom ?? 30, bottom);
   if (nextY.label) nextY.labelOffset = marginLeft - 8;
   if (nextX.label) nextX.labelOffset = marginBottom - 12;
+  const rows = options.fy?.domain?.length ?? (numericY ? 0 : y.domain?.length) ?? 0;
+  const grown = Math.max(
+    options.height + marginTop - (options.marginTop ?? 20) + marginBottom - (options.marginBottom ?? 30),
+    marginTop + marginBottom + Math.max(100, (options.fy?.domain?.length ?? y.domain?.length ?? 0) * 20)
+  );
+  // A fixed tile scrolls only when its category rows would no longer be
+  // legible, or its margins leave no plot at all.
+  const fixed = Math.max(options.height, marginTop + marginBottom + Math.max(40, rows * 14));
   return {
     x: nextX, y: nextY, marginTop, marginBottom, marginLeft,
-    // Small fixed tiles can scroll vertically; never crush the plotting area
-    // to make room for readable titles and categorical ticks.
-    ...(options.height ? { height: Math.max(
-      options.height + marginTop - (options.marginTop ?? 20) + marginBottom - (options.marginBottom ?? 30),
-      marginTop + marginBottom + Math.max(100, (options.fy?.domain?.length ?? y.domain?.length ?? 0) * 20)
-    ) } : {})
+    ...(options.height ? { height: outerHeightFixed ? fixed : grown } : {})
   };
 }
 

@@ -1,7 +1,7 @@
 import { sourceRowsFor } from '../data/rowProvenance.js';
 
 // Paginated text alternative uses authoritative rows, including sampled plots.
-export function chartData(rows, fields, title, { summaryLabel } = {}) {
+export function chartData(rows, fields, title, { summaryLabel, titled = true } = {}) {
   const source = sourceRowsFor(rows);
   if (source !== rows) {
     rows = source;
@@ -10,7 +10,7 @@ export function chartData(rows, fields, title, { summaryLabel } = {}) {
   const details = document.createElement('details');
   details.className = 'chart-data';
   const summary = document.createElement('summary');
-  summary.textContent = summaryLabel || `View data for ${title || 'chart'} (${rows.length.toLocaleString()} rows)`;
+  summary.textContent = summaryLabel || `View data${titled ? ` for ${title || 'chart'}` : ''} (${rows.length.toLocaleString()} rows)`;
   const table = document.createElement('table');
   const caption = document.createElement('caption');
   caption.textContent = title || 'Chart data';

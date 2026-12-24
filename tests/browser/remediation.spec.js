@@ -39,7 +39,7 @@ test('R1/R3/R9: totals, units, explicit binding reload and keyboard dialog focus
   const data=envelope([tile('categorical',{tileOptions:{xLabel:'USD'}})],{revenue:upload});
   data.defaultDataset={kind:'dataset',ref:'upload:revenue'};
   await importJSON(page,data); await expect(page.locator('#status')).toContainText('Imported');
-  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8) (8 rows)');
+  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8 rows)');
   await expect(page.locator('.tile-chart')).toContainText('USD');
   const exported=await jsonExport(page); expect(exported.version).toBe(5); expect(exported.tiles[0].binding).toEqual({mode:'explicit',ref:'categorical'});
   await focusHeaderAction(page, '#btn-templates'); await page.keyboard.press('Enter');
@@ -118,9 +118,9 @@ test('R5/R7: quota fault during import restores old chart and removes new datase
     Storage.prototype.setItem=function(k,v){ if(k==='dashboard-builder:layout:v1'&&!failed){failed=true;throw new DOMException('Injected quota','QuotaExceededError');}return set.call(this,k,v); };
   });
   await importJSON(page,envelope([tile('upload:new')],{new:upload})); await expect(page.locator('#status')).toContainText('Import failed');
-  await expect(page.locator('.tile-data-label')).toHaveText('Categories (8) (8 rows)');
+  await expect(page.locator('.tile-data-label')).toHaveText('Categories (8 rows)');
   expect(await page.evaluate(async()=>{const {getDataset}=await import('/src/data/store.js');return getDataset('new');})).toBeNull();
-  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8) (8 rows)');
+  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8 rows)');
 });
 test('R6/R9: capacity, query cap and supported editor viewport', async ({page},testInfo) => {
   await ready(page);
@@ -159,13 +159,13 @@ test('R5/R7: partial IndexedDB write and construction faults leave prior layout 
   });
   await importJSON(page,envelope([tile('upload:new')],{new:upload,fault:upload})); await expect(page.locator('#status')).toContainText('Import failed');
   expect(await page.evaluate(async()=>{const {getDataset}=await import('/src/data/store.js');return getDataset('new');})).toBeNull();
-  await expect(page.locator('.tile-data-label')).toHaveText('Categories (8) (8 rows)');
+  await expect(page.locator('.tile-data-label')).toHaveText('Categories (8 rows)');
   await page.evaluate(()=>{
     const create=document.createElement.bind(document); let failed=false;
     document.createElement=function(tag,...rest){if(tag==='div'&&!failed){failed=true;throw new Error('Injected construction failure');}return create(tag,...rest);};
   });
   await importJSON(page,envelope([tile('upload:new')],{new:upload})); await expect(page.locator('#status')).toContainText('Import failed');
-  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8) (8 rows)');
+  await page.reload(); await expect(page.locator('.tile-data-label')).toHaveText('Categories (8 rows)');
 });
 test('R4/R8: real WASM precision, immediate cache invalidation and serialized resynchronization', async ({page}) => {
   await ready(page);

@@ -53,7 +53,9 @@ for(const name of templates) test(`S4: ${name} keeps all table columns and rows 
     await page.locator('#btn-exit-present').click();
     const tile=page.locator('.tile').filter({has:page.locator('.db-data-table-scroll')});
     await tile.getByLabel('Chart settings',{exact:true}).click();
-    await tile.getByRole('button',{name:'Fit content',exact:true}).click();
+    const inspector=page.getByRole('dialog',{name:'Tile inspector'});
+    await inspector.getByRole('button',{name:'Fit content',exact:true}).click();
+    await inspector.getByRole('button',{name:'Close',exact:true}).click();
     await expect(tile.locator('.db-data-table')).toHaveClass(/db-data-table-auto/);
     await expect.poll(()=>tile.locator('.db-data-table-scroll').evaluate(el=>el.scrollHeight-el.clientHeight)).toBe(0);
   }

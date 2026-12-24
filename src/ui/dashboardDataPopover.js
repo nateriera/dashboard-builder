@@ -44,12 +44,13 @@ function onDocKeyDown(e) {
 
 /**
  * @param current {kind:"samples"} | {kind:"dataset", ref} — the active default
+ * @param currentName string — the active default's display name, whatever its source
  * @param sampleKeys string[] — sample dataset keys to offer
  * @param onSelect({kind, ref}) — user picked an existing dataset/default
  * @param onUpload({name, columns, rows, profile}) — user dropped a CSV/JSON (raw rows);
  *   the caller persists it and makes it the default
  */
-export function toggleDashboardPopover({ anchor, current, sampleKeys, bindingCounts = { following: 0, ownData: 0 }, onSelect, onUpload, onFailure }) {
+export function toggleDashboardPopover({ anchor, current, currentName, sampleKeys, bindingCounts = { following: 0, ownData: 0 }, onSelect, onUpload, onFailure }) {
   if (popEl && popAnchor === anchor) {
     closeDashboardPopover();
     return;
@@ -76,12 +77,25 @@ export function toggleDashboardPopover({ anchor, current, sampleKeys, bindingCou
   const body = document.createElement("div");
   body.className = "data-panel";
 
+  function heading(text) {
+    const node = document.createElement("h3");
+    node.className = "data-section-title";
+    node.textContent = text;
+    body.appendChild(node);
+  }
+
+  // What the dashboard uses now, even when it is not one of the options below.
+  heading("Current");
+  const active = document.createElement("div");
+  active.className = "data-current";
+  active.setAttribute("aria-current", "true");
+  active.textContent = currentName;
   const note = document.createElement("div");
   note.className = "data-sql-note";
   const following = bindingCounts.following || 0;
   const ownData = bindingCounts.ownData || 0;
-  note.textContent = `Right now, ${following} ${following === 1 ? "tile follows" : "tiles follow"} dashboard data and ${ownData} ${ownData === 1 ? "uses" : "use"} their own data. Changing dashboard data updates the ${following === 1 ? "following tile" : `${following} following tiles`}; ${ownData ? `the ${ownData} tile${ownData === 1 ? "" : "s"} with their own data stay unchanged` : "tiles with their own data stay unchanged"}. New tiles follow dashboard data.`;
-  body.appendChild(note);
+  note.textContent = `${following} ${following === 1 ? "tile follows" : "tiles follow"} dashboard data and ${ownData} ${ownData === 1 ? "uses its" : "use their"} own data.`;
+  body.append(active, note);
 
   const isCurrent = (kind, ref) =>
     current.kind === kind && (kind === "samples" || current.ref === ref);
@@ -99,34 +113,7 @@ export function toggleDashboardPopover({ anchor, current, sampleKeys, bindingCou
     return btn;
   }
 
-  optionBtn("Tile samples (each chart's own sample data)", isCurrent("samples"), () =>
-    onSelect({ kind: "samples" })
-  );
-
-  const sub = document.createElement("div");
-  sub.className = "data-sql-note";
-  sub.textContent = "Samples";
-  body.appendChild(sub);
-  for (const key of sampleKeys) {
-    optionBtn(DATASET_LABELS[key] || key, isCurrent("dataset", key), () =>
-      onSelect({ kind: "dataset", ref: key })
-    );
-  }
-
-  const uploads = listDatasets();
-  if (uploads.length) {
-    const sub2 = document.createElement("div");
-    sub2.className = "data-sql-note";
-    sub2.textContent = "Uploads";
-    body.appendChild(sub2);
-    for (const ds of uploads) {
-      optionBtn(
-        `${ds.name} — ${ds.rows.length.toLocaleString()} rows`,
-        isCurrent("dataset", `upload:${ds.id}`),
-        () => onSelect({ kind: "dataset", ref: `upload:${ds.id}` })
-      );
-    }
-  }
+  heading("Add or replace");
 
   // ── Upload a new CSV/JSON as the dashboard dataset ──
   const dropLabel = document.createElement("label");
@@ -164,6 +151,29 @@ export function toggleDashboardPopover({ anchor, current, sampleKeys, bindingCou
   sourceStatus.className = "data-import-status";
   sourceStatus.setAttribute("role", "status");
   body.append(sourceUrl, urlButton, pasteArea, pasteButton, sourceStatus);
+
+  const uploads = listDatasets();
+  if (uploads.length) {
+    heading("Your uploads");
+    for (const ds of uploads) {
+      optionBtn(
+        `${ds.name} — ${ds.rows.length.toLocaleString()} rows`,
+        isCurrent("dataset", `upload:${ds.id}`),
+        () => onSelect({ kind: "dataset", ref: `upload:${ds.id}` })
+      );
+    }
+  }
+
+  heading("Samples (choosing one replaces the dashboard data)");
+  optionBtn("Tile samples (each chart's own sample data)", isCurrent("samples"), () =>
+    onSelect({ kind: "samples" })
+  );
+
+  for (const key of sampleKeys) {
+    optionBtn(DATASET_LABELS[key] || key, isCurrent("dataset", key), () =>
+      onSelect({ kind: "dataset", ref: key })
+    );
+  }
 
   async function handleFile(file) {
     if (!(await confirmLargeFile(file.name, file.size))) { fileInput.value = ""; return; }

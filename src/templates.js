@@ -43,9 +43,14 @@ const SYNTHETIC = "Synthetic data for Meridian County, a fictitious jurisdiction
 const tile = (type, x, y, w, h, title, dataset, tileOptions) => ({ type, x, y, w, h, title, source: "", dataset, binding: { mode: "explicit", ref: dataset }, ...(tileOptions ? { tileOptions } : {}) });
 const note = (x, y, w, h, title, body) => ({ type: "text", x, y, w, h, title, binding: { mode: "none" }, tileOptions: { body } });
 
+// Gallery groups, in the order shown. Within a group, templates keep their
+// order in BUILT_IN_TEMPLATES.
+export const TEMPLATE_CATEGORIES = Object.freeze(["Homelessness & housing", "Health & behavioral health", "Community & place", "General"]);
+
 export const BUILT_IN_TEMPLATES = [
   {
     id: "homeless-system-performance",
+    category: "Homelessness & housing",
     theme: "paper",
     rowHeight: 24,
     name: "Homeless system performance (CoC)",
@@ -62,6 +67,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "behavioral-health-quality",
+    category: "Health & behavioral health",
     theme: "paper",
     rowHeight: 24,
     name: "Behavioral health quality (CCBHC)",
@@ -79,6 +85,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "health-center-quality",
+    category: "Health & behavioral health",
     theme: "paper",
     rowHeight: 24,
     name: "Health center quality (UDS)",
@@ -95,6 +102,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "overdose-surveillance",
+    category: "Health & behavioral health",
     theme: "paper",
     rowHeight: 24,
     name: "Overdose & SUD community surveillance",
@@ -112,6 +120,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "community-health-by-place",
+    category: "Community & place",
     theme: "paper",
     rowHeight: 24,
     name: "Community health by place",
@@ -129,6 +138,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "program-outcomes",
+    category: "Community & place",
     theme: "paper",
     rowHeight: 24,
     name: "Program outcomes & funder report",
@@ -144,6 +154,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "system-flow",
+    category: "Homelessness & housing",
     theme: "paper",
     rowHeight: 24,
     name: "System flow: inflow, outflow & actively homeless",
@@ -160,6 +171,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "city-services-311",
+    category: "Community & place",
     theme: "paper",
     rowHeight: 24,
     name: "City services: 311 operations",
@@ -177,6 +189,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "performance-scorecard",
+    category: "General",
     theme: "paper",
     rowHeight: 24,
     name: "Performance scorecard (targets & thresholds)",
@@ -192,6 +205,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "executive-overview",
+    category: "General",
     theme: "paper",
     rowHeight: 24,
     name: "Executive overview",
@@ -208,6 +222,7 @@ export const BUILT_IN_TEMPLATES = [
   },
   {
     id: "sales-performance",
+    category: "General",
     theme: "paper",
     rowHeight: 24,
     name: "Sales performance",

@@ -18,18 +18,20 @@ globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 globalThis.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
 
 const { TILE_TYPES, DATASETS, CORE_DATASET_KEYS, MERIDIAN_DATASETS, COC_EDITION_DATASET_KEYS, COC_EDITION_DATASET_COLUMNS, DATASET_LABELS, meridianHmis } = await import('../src/tiles/registry.js');
-const { BUILT_IN_TEMPLATES, COC_EDITION_TEMPLATES } = await import('../src/templates.js');
+const { BUILT_IN_TEMPLATES, TEMPLATE_CATEGORIES, COC_EDITION_TEMPLATES } = await import('../src/templates.js');
 const { validateLayout } = await import('../src/data/layout.js');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ORDER = [
-  'homeless-system-performance', 'behavioral-health-quality', 'health-center-quality', 'overdose-surveillance',
-  'community-health-by-place', 'program-outcomes', 'system-flow', 'city-services-311', 'performance-scorecard',
-  'executive-overview', 'sales-performance'
+const GROUPS = [
+  ['Homelessness & housing', ['homeless-system-performance', 'system-flow']],
+  ['Health & behavioral health', ['behavioral-health-quality', 'health-center-quality', 'overdose-surveillance']],
+  ['Community & place', ['community-health-by-place', 'program-outcomes', 'city-services-311']],
+  ['General', ['performance-scorecard', 'executive-overview', 'sales-performance']]
 ];
 
-test('gallery lists the 11 exemplar templates in the ruled order (flagship first, general last)', () => {
-  assert.deepEqual(BUILT_IN_TEMPLATES.map(t => t.id), ORDER);
+test('gallery lists the 11 exemplar templates in the ruled group order (flagship first in its group, general last)', () => {
+  assert.deepEqual(TEMPLATE_CATEGORIES.map(c => [c, BUILT_IN_TEMPLATES.filter(t => t.category === c).map(t => t.id)]), GROUPS);
+  assert.equal(BUILT_IN_TEMPLATES.length, 11);
   for (const cut of ['trend-deep-dive', 'category-comparison', 'geographic-snapshot']) assert.ok(!BUILT_IN_TEMPLATES.some(t => t.id === cut), cut);
   for (const tpl of BUILT_IN_TEMPLATES) {
     assert.equal(tpl.theme, 'paper', tpl.id);

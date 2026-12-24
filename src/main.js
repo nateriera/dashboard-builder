@@ -56,7 +56,7 @@ import { paintQueryReview } from "./ui/queryReview.js";
 import { toggleDashboardPopover, closeDashboardPopover } from "./ui/dashboardDataPopover.js";
 import { toggleThemePopover, closeThemePopover } from "./ui/themePopover.js";
 import { openTemplateGallery, closeTemplateGallery } from "./ui/templateGallery.js";
-import { openGuidedStart, closeGuidedStart } from "./ui/guidedStart.js";
+import { openGuidedStart, closeGuidedStart, suggestionDataset } from "./ui/guidedStart.js";
 import { resolveTileTitle } from "./tiles/titles.js";
 import { toggleFiltersPopover, closeFiltersPopover } from "./ui/filtersPopover.js";
 import { chartData } from "./ui/chartData.js";
@@ -1728,7 +1728,8 @@ for (const [type, entry] of Object.entries(TILE_TYPES)) {
 }
 
 document.getElementById('btn-add-chart').addEventListener('click', event => openPaletteForAdd(event.currentTarget));
-document.getElementById('btn-grid-add-chart').addEventListener('click', event => openPaletteForAdd(event.currentTarget));
+// The empty page's own button opens the chart chooser at every width.
+document.getElementById('btn-grid-add-chart').addEventListener('click', event => openPaletteModal(event.currentTarget));
 const guidanceCard = document.getElementById('palette-guidance');
 const btnShowGuidance = document.getElementById('btn-show-guidance');
 // One control restores every card, so it shows while any of them is dismissed.
@@ -2000,8 +2001,10 @@ function applyDashboardDefault(dd, statusMsg) {
   scheduleAutosave();
   if (statusMsg) setStatus(statusMsg);
 }
-async function applyGuidedDashboard({ id, name, suggestions, persisted }) {
-  if (serializeLayout().tiles.length && !(await confirmDialog("Replace the current dashboard with these suggested charts? Export JSON first if you want to keep a separate copy."))) return false;
+// `mode` comes from the guided dialog: "replace" swaps the whole dashboard,
+// "keep" adds the charts below the current page's tiles and changes nothing else.
+async function applyGuidedDashboard({ id, name, suggestions, persisted, mode = "replace" }) {
+  const keepBoard = mode === "keep";
   let step = "Preparing uploaded data";
   try {
     const original = getDataset(id);
@@ -2011,25 +2014,19 @@ async function applyGuidedDashboard({ id, name, suggestions, persisted }) {
     step = "Normalizing suggested chart fields";
     const prepared = suggestions.map((suggestion) => ({
       suggestion,
-      entry: TILE_TYPES[suggestion.type],
-      rows: normalizeRows(TILE_TYPES[suggestion.type], raw.rows, suggestion.mapping).rows
+      dataset: suggestionDataset(suggestion, raw)
     }));
     const chartDatasets = [];
-    for (const [index, { suggestion, entry, rows }] of prepared.entries()) {
+    for (const [index, { dataset: record }] of prepared.entries()) {
       step = `Saving chart dataset ${index + 1} of ${prepared.length}`;
-      const dataset = saveDataset({
-        name,
-        columns: raw.columns,
-        rows,
-        fieldKeys: entry.fields.map((field) => field.key),
-        mapping: { ...suggestion.mapping },
-        raw
-      });
+      const dataset = saveDataset({ name, ...record });
       step = `Persisting chart dataset ${index + 1} of ${prepared.length}`;
       const durable = await persistDataset(dataset.id);
       chartDatasets.push({ id: dataset.id, durable });
     }
-    step = "Validating the replacement dashboard";
+    step = keepBoard ? "Validating the added charts" : "Validating the replacement dashboard";
+    const current = serializeLayout().tiles;
+    if (keepBoard && current.length + suggestions.length > LIMITS.tiles) throw new Error(`A dashboard holds up to ${LIMITS.tiles} tiles.`);
     const candidate = validateLayout({
       app: "dashboard-builder",
       version: 3,
@@ -2054,11 +2051,12 @@ async function applyGuidedDashboard({ id, name, suggestions, persisted }) {
         };
       })
     });
-    step = "Replacing the current dashboard";
-    replaceLayout(candidate, { fit: true });
+    step = keepBoard ? "Adding to the current dashboard" : "Replacing the current dashboard";
+    if (keepBoard) addGuidedTiles(candidate.tiles);
+    else replaceLayout(candidate, { fit: true });
     scheduleAutosave();
     const allDurable = persisted && chartDatasets.every((dataset) => dataset.durable);
-    setStatus(`Built ${suggestions.length} suggested chart${suggestions.length === 1 ? "" : "s"} from ${name}.`);
+    setStatus(`${keepBoard ? "Added" : "Built"} ${suggestions.length} suggested chart${suggestions.length === 1 ? "" : "s"} from ${name}.`);
     if (!allDurable) setPersistenceWarning("Some guided-build upload data is available for this session only; export JSON for a backup.");
     return true;
   } catch (error) {
@@ -2066,6 +2064,17 @@ async function applyGuidedDashboard({ id, name, suggestions, persisted }) {
     setStatus(message);
     return { error: message };
   }
+}
+function addGuidedTiles(tiles) {
+  // Draw each chart detached first: a chart that cannot draw leaves the board as it was.
+  for (const tile of tiles) {
+    TILE_TYPES[tile.type].render(document.createElement("div"), { data: getDataset(uploadId(tile.dataset)).rows, options: tile });
+  }
+  const bottom = Math.max(0, ...grid.save(false).map((node) => (node.y || 0) + (node.h || 1)));
+  const added = tiles.map((tile) => addTile(tile.type, { ...tile, y: bottom + tile.y, pageId: currentPageId, fit: true }));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (added[0]?.isConnected) added[0].scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
 }
 // Dashboard-wide upload intake, shared by the Data popover's onUpload and
 // the desktop window-drop path (handleDashboardFile below).
@@ -2085,6 +2094,8 @@ async function handleDashboardUpload({ name, columns, rows, profile }) {
       id,
       name,
       profile,
+      rows,
+      boardHasTiles: () => serializeLayout().tiles.length > 0,
       onUseData: () => {
         applyDashboardDefault({ kind: "dataset", ref: `upload:${id}` }, `Dashboard data: ${name}`);
         if (!persisted) setPersistenceWarning(`Upload “${name}” is available for this session only; browser storage is unavailable.`);
@@ -2122,6 +2133,7 @@ if (btnData) {
     toggleDashboardPopover({
       anchor: btnData,
       current: dashboardDefault,
+      currentName: dashboardDefaultName(),
       sampleKeys: CORE_DATASET_KEYS,
       bindingCounts: (() => {
         const tiles = serializeLayout().tiles.filter(tile => !TILE_TYPES[tile.type]?.noData);

@@ -5,6 +5,7 @@ import { focusDialog } from "./focus.js";
 
 import {
   BUILT_IN_TEMPLATES,
+  TEMPLATE_CATEGORIES,
   COC_EDITION_TEMPLATES,
   loadUserTemplates,
   saveUserTemplate,
@@ -71,12 +72,15 @@ export function openTemplateGallery({ applyTemplate, getCurrentTiles, getCurrent
   body.className = "tpl-body";
 
   const starterSection = buildSection("Starter templates");
-  const starterGrid = document.createElement("div");
-  starterGrid.className = "tpl-grid";
-  for (const tpl of BUILT_IN_TEMPLATES) {
-    starterGrid.appendChild(buildCard(tpl, false));
+  for (const category of TEMPLATE_CATEGORIES) {
+    const group = document.createElement("h4");
+    group.className = "tpl-group";
+    group.textContent = category;
+    const grid = document.createElement("div");
+    grid.className = "tpl-grid";
+    for (const tpl of BUILT_IN_TEMPLATES) if (tpl.category === category) grid.appendChild(buildCard(tpl, false));
+    starterSection.append(group, grid);
   }
-  starterSection.appendChild(starterGrid);
 
   // The CoC edition: HUD System Performance Measure packets on one HMIS
   // microdata set, grouped apart from the general starter templates.

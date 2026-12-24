@@ -17,8 +17,10 @@ for (const omitProfile of [false,true]) {
     await page.getByLabel('Paste tabular data',{exact:true}).fill('Region\tAmount\nWest\t15\nEast\t20');
     await page.getByRole('button',{name:'Import pasted data',exact:true}).click();
     const guide=page.locator('.guided-dialog');await expect(guide).toBeVisible();
-    await expect(guide.locator('.guided-suggestion')).toHaveCount(1);
+    await expect(guide.locator('.guided-suggestion')).toHaveCount(3); // bar, donut and KPI for a two-region file
     await guide.getByRole('button',{name:'Set as dashboard data',exact:true}).click();
+    await expect(guide).toContainText('Dashboard data is now Pasted table.');
+    await guide.getByRole('button',{name:'Done',exact:true}).click();
     await expect(guide).toHaveCount(0);
     await expect(page.locator('#status')).toContainText('Dashboard data: Pasted table');
     const result=await page.evaluate(async()=>{

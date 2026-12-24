@@ -41,15 +41,25 @@ test('saved views popover explains saved state, selects without applying, escape
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'slate');
 });
 
-test('empty page shows measured grid guidance, Add chart focuses palette, and first tile hides guidance', async ({ page }) => {
+test('empty page centres measured grid guidance, Add chart opens the chooser at desktop width, and first tile hides guidance', async ({ page }) => {
   await startEmpty(page);
   await expect(page.locator('#grid-guidance')).toBeVisible();
   const guideCount = await page.locator('.grid-cell-guides span').count();
   expect(guideCount).toBeGreaterThan(0);
   expect(guideCount % 12).toBe(0);
+  const [card, board] = await Promise.all([page.locator('.grid-guidance-card').boundingBox(), page.locator('.grid-stack').boundingBox()]);
+  expect(Math.abs(card.x + card.width / 2 - (board.x + board.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(card.y + card.height / 2 - (board.y + board.height / 2))).toBeLessThanOrEqual(1);
+  await expect(page.locator('.grid-guidance-card')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('body')).not.toHaveClass(/palette-collapsed/);
   await page.locator('#btn-grid-add-chart').click();
-  await expect(page.locator('.palette-item').first()).toBeFocused();
-  await page.locator('.palette-item').first().click();
+  const chooser = page.getByRole('dialog', { name: 'Choose a chart' });
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator('.palette-item').first()).toBeFocused();
+  await chooser.locator('.palette-item').first().click();
+  await expect(chooser).toHaveCount(0);
+  await expect(page.locator('.grid-stack-item')).toHaveCount(1);
+  await expect(page.locator('#palette .palette-item').first()).toBeVisible();
   await expect(page.locator('#grid-guidance')).toBeHidden();
   await expect(page.locator('.grid-stack')).not.toHaveClass(/show-grid-guides/);
 });

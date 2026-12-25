@@ -869,14 +869,14 @@ export const chartStyles = html`<style>
    --plot-background, white unless set; the card colour suits the tip text. */
 svg { --plot-background: var(--white); }
 svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.tile-chart .db-chart-title { font-size: 19px; line-height: 1.3; }
+.tile-chart .db-chart-title { font-size: calc(19px * var(--text-scale)); line-height: 1.3; }
 @scope (:root[data-theme], :root:not([data-theme])) {
 .chart-data { margin: 8px 0; overflow: auto; }
-.chart-data table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.chart-data table { border-collapse: collapse; width: 100%; font-size: calc(12px * var(--text-scale)); }
 .chart-data td, .chart-data th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--slate-200); }
 .chart-data summary { cursor: pointer; }
 .chart-data button { margin: 4px 8px; }
-.chart-transform-note { color: var(--slate-600); font-size: 12px; }
+.chart-transform-note { color: var(--slate-600); font-size: calc(12px * var(--text-scale)); }
 .tile-chart .chart-transform-note { margin: 8px 0; }
 .tile-chart svg a[data-crossfilter-selected="true"] { filter: var(--mark-selected-filter); }
 .tile-chart svg a[data-crossfilter-selected="false"],
@@ -884,14 +884,14 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .tile-chart svg .db-time-brush { fill: var(--brush-fill); stroke: var(--periwinkle); stroke-width: 1.25; pointer-events: none; }
 .db-data-table { min-width: 0; }
 .db-data-table-scroll { max-width: 100%; max-height: min(60vh, 560px); overflow: auto; }
-.db-data-table-grid { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; }
+.db-data-table-grid { border-collapse: collapse; width: max-content; min-width: 100%; font-size: calc(12px * var(--text-scale)); }
 .db-data-table-grid th, .db-data-table-grid td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
 .db-data-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--white); color: var(--slate-600); font-weight: 600; }
 .db-data-table-grid td { font-variant-numeric: tabular-nums; }
 .db-annotation { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); line-height: 1.45; padding: 4px; }
 .db-heatmap-legend { margin: 2px 6% 4px 12%; }
 .db-heatmap-ramp { height: 9px; border-radius: var(--radius-sliver); }
-.db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: var(--text-note); margin-top: 3px; }
+.db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: calc(var(--text-note) * var(--text-scale)); margin-top: 3px; }
 :focus-visible { outline: var(--focus-outline); box-shadow: var(--shadow-focus) !important; outline-offset: var(--focus-outline-offset); }
 /* A box shadow paints nothing on SVG, so chart marks take an outline. */
 svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
@@ -906,7 +906,7 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-eyebrow {
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
     letter-spacing: 0.04em;
     color: var(--slate-500);
     margin-bottom: 8px;
@@ -914,7 +914,7 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-chart-title {
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: 28px;
+    font-size: calc(28px * var(--text-scale));
     line-height: 1.25;
     letter-spacing: 0.08em;
     color: var(--ink);
@@ -922,7 +922,7 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   }
   .db-chart-sub {
     font-family: var(--font-body);
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     line-height: 1.5;
     color: var(--slate-600);
     margin-bottom: 16px;
@@ -931,7 +931,7 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-chart-source {
     font-family: var(--font-body);
     font-weight: 500;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
     letter-spacing: 0.02em;
     color: var(--slate-500);
     margin-top: 16px;
@@ -958,7 +958,7 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-kpi-value {
     font-family: var(--font-mono);
     font-weight: 500;
-    font-size: 28px;
+    font-size: calc(28px * var(--text-scale));
     line-height: 1.25;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -967,11 +967,11 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   .db-kpi-label {
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
     letter-spacing: 0.04em;
     color: var(--slate-500);
   }
-  .db-kpi-delta { font-family: var(--font-mono); font-size: var(--text-ui); margin-top: 8px; }
+  .db-kpi-delta { font-family: var(--font-mono); font-size: calc(var(--text-ui) * var(--text-scale)); margin-top: 8px; }
   .db-delta-good { color: var(--success); }
   .db-delta-bad { color: var(--danger); }
   .db-donut { display: flex; flex-direction: column; align-items: center; }
@@ -981,11 +981,11 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
   }
   .db-legend-item {
     display: inline-flex; align-items: center;
-    font-family: var(--font-body); font-size: var(--text-ui); color: var(--slate-600);
+    font-family: var(--font-body); font-size: calc(var(--text-ui) * var(--text-scale)); color: var(--slate-600);
   }
   .db-legend-item .db-fig { margin-left: 4px; white-space: nowrap; }
   .db-legend-compact { display: grid; align-self: stretch; gap: 4px; margin-top: 8px; }
-  .db-legend-compact .db-legend-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: 12px; line-height: 16px; }
+  .db-legend-compact .db-legend-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: calc(12px * var(--text-scale)); line-height: 16px; }
   .db-legend-compact .db-swatch { margin: 2px 0 0; }
   .db-legend-compact .db-fig { margin: 0; }
   .db-legend-label { min-width: 0; }
@@ -1002,17 +1002,17 @@ svg :focus-visible { outline: var(--mark-focus-outline); outline-offset: 3px; }
     display: inline-block; width: 12px; height: 12px; border-radius: var(--radius-chip);
     margin-right: 8px;
   }
-  .db-facets-scroll-hint { margin: 0 0 4px; font-size: 12px; color: var(--slate-600); }
+  .db-facets-scroll-hint { margin: 0 0 4px; font-size: calc(12px * var(--text-scale)); color: var(--slate-600); }
   .db-facets { display: grid; gap: 28px 24px; margin-top: 4px; }
   .db-facet-label {
-    font-family: var(--font-body); font-size: 12px; font-weight: 500;
+    font-family: var(--font-body); font-size: calc(12px * var(--text-scale)); font-weight: 500;
     color: var(--slate-600); margin-bottom: 2px;
   } }
 
 /* S4: keep table navigation inside the tile. The cue remains visible even
    when the horizontal scrollbar is at the bottom of a tall table. */
 .db-data-table { display: flex; flex-direction: column; min-height: 0; }
-.db-data-table-hint { flex: none; padding: 4px 8px; font: 12px/1.4 var(--font-body); color: var(--slate-600); border-bottom: 1px solid var(--slate-200); }
+.db-data-table-hint { flex: none; padding: 4px 8px; font: calc(12px * var(--text-scale))/1.4 var(--font-body); color: var(--slate-600); border-bottom: 1px solid var(--slate-200); }
 .db-data-table-scroll { flex: 1 1 auto; min-height: 0; }
 .tile-chart > .db-data-table:not(.db-data-table-auto) { height: 100%; }
 .tile-chart > .db-data-table:not(.db-data-table-auto) > .db-data-table-scroll { max-height: none; }

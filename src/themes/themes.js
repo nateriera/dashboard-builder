@@ -495,3 +495,48 @@ function activate(id) {
   currentId = themeById(id).id;
   applyTheme(themeById(currentId));
 }
+
+/**
+ * Text size: a second display preference, stored apart from the theme and
+ * never part of a layout. The scales live in the stylesheets, selected by
+ * data-text-size on the root.
+ */
+export const TEXT_SIZES = [
+  { id: "standard", name: "Standard" },
+  { id: "large", name: "Large" },
+  { id: "larger", name: "Larger" }
+];
+
+const TEXT_SIZE_KEY = "dashbuilder.textSize.v1";
+
+function storedTextSizeId() {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage.getItem(TEXT_SIZE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+const knownTextSize = (id) => (TEXT_SIZES.some((size) => size.id === id) ? id : "standard");
+
+let currentTextSizeId = knownTextSize(storedTextSizeId());
+
+export function getTextSizeId() {
+  return currentTextSizeId;
+}
+
+/** Put the current text size on the page, without persisting it. */
+export function applyTextSize() {
+  document.documentElement.setAttribute("data-text-size", currentTextSizeId);
+}
+
+/** Switch the text size: persists the choice and applies it to the page. */
+export function setTextSize(id) {
+  currentTextSizeId = knownTextSize(id);
+  applyTextSize();
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(TEXT_SIZE_KEY, currentTextSizeId);
+  } catch {
+    /* storage unavailable: the size still applies for this session */
+  }
+}

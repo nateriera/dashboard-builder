@@ -4,7 +4,7 @@ import { anchorPopover } from "./anchoredPopover.js";
 // color preview each. Appended to document.body with fixed positioning.
 // One popover open at a time (same conventions as the data popovers).
 
-import { THEMES } from "../themes/themes.js";
+import { THEMES, TEXT_SIZES } from "../themes/themes.js";
 
 let releaseFocus = null;
 let releasePosition = null;
@@ -33,16 +33,50 @@ function onDocKeyDown(e) {
   if (e.key === "Escape") closeThemePopover();
 }
 
-export function toggleThemePopover({ anchor, current, onSelect }) {
+export function toggleThemePopover({ anchor, current, onSelect, textSize, onTextSize }) {
   if (popEl && popAnchor === anchor) {
     closeThemePopover();
     return;
   }
   closeThemePopover();
-  openThemePopover({ anchor, current, onSelect });
+  openThemePopover({ anchor, current, onSelect, textSize, onTextSize });
 }
 
-function openThemePopover({ anchor, current, onSelect }) {
+// Text size sits under the themes and keeps the popover open, so the sizes can
+// be compared in place.
+function textSizeControl(current, onTextSize) {
+  const label = document.createElement("strong");
+  label.id = "text-size-label";
+  label.className = "theme-name";
+  label.textContent = "Text size";
+  const group = document.createElement("div");
+  group.className = "data-tabs";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", label.id);
+  const mark = (id) => {
+    for (const btn of group.children) {
+      const on = btn.dataset.textSize === id;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+  };
+  for (const size of TEXT_SIZES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "data-tab";
+    btn.dataset.textSize = size.id;
+    btn.textContent = size.name;
+    btn.addEventListener("click", () => {
+      mark(size.id);
+      onTextSize(size.id);
+    });
+    group.appendChild(btn);
+  }
+  mark(current);
+  return [label, group];
+}
+
+function openThemePopover({ anchor, current, onSelect, textSize, onTextSize }) {
   const pop = document.createElement("div");
   pop.className = "data-popover theme-popover";
   pop.setAttribute("aria-label","Choose theme");
@@ -88,9 +122,10 @@ function openThemePopover({ anchor, current, onSelect }) {
     });
     body.appendChild(btn);
   }
+  body.append(...textSizeControl(textSize, onTextSize));
   const note = document.createElement("p");
   note.className = "data-sql-note";
-  note.textContent = "The theme applies to the composer and is baked into HTML exports.";
+  note.textContent = "The theme and text size apply to the composer and are baked into HTML exports.";
   body.appendChild(note);
 
   pop.append(head, body);

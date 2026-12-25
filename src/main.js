@@ -21,7 +21,7 @@ import "gridstack/dist/gridstack.min.css";
 import "./style.css";
 import './ui/transformEditor.css';
 import { chartStyles } from "./charts/charts.js";
-import { getTheme, getThemeId, setTheme, THEMES } from "./themes/themes.js";
+import { applyTextSize, getTextSizeId, getTheme, getThemeId, setTextSize, setTheme, TEXT_SIZES, THEMES } from "./themes/themes.js";
 import { TILE_TYPES, DATASETS, DATASET_LABELS, CORE_DATASET_KEYS, resizeTileChart } from "./tiles/registry.js";
 import starterDashboard from "./data/starterDashboard.json";
 import { ROW_HEIGHT } from "./tiles/geometry.js";
@@ -77,8 +77,9 @@ import { encryptPayload } from './export/protect.js';
 // once. It styles itself through theme CSS variables (see src/themes/).
 document.head.appendChild(chartStyles);
 
-// Apply the persisted theme before anything renders.
+// Apply the persisted theme and text size before anything renders.
 setTheme(getThemeId());
+applyTextSize();
 
 const STORAGE_KEY = "dashboard-builder:layout:v1";
 const GUIDANCE_DISMISSED_KEY = "dashboard-builder:palette-guidance-dismissed:v1";
@@ -2037,6 +2038,14 @@ if (btnTheme) {
         renderAllTiles();
         scheduleAutosave();
         setStatus(`Theme: ${getTheme().name}`);
+      },
+      textSize: getTextSizeId(),
+      onTextSize: (id) => {
+        setTextSize(id);
+        fitHeaderActions();
+        resizeTileTitles();
+        renderAllTiles(); // plot heights are worked out from the text around them
+        setStatus(`Text size: ${TEXT_SIZES.find((size) => size.id === id).name}`);
       }
     });
   });
@@ -2456,7 +2465,11 @@ async function exportHtml(password = null, note, attribution = true) {
       }
     }
     if (exportRevision !== datasetVersion() || exportLayout !== snapshotSignature()) throw new Error("Dashboard changed during export. Export again.");
-    const html = template.replace("__DASHBOARD_PAYLOAD__", () => json);
+    // The text size goes on the template's <html>, ahead of the payload, so the
+    // file opens at that size (an unlock screen included) with no script needed.
+    const html = template
+      .replace(/<html\b/, (tag) => `${tag} data-text-size="${getTextSizeId()}"`)
+      .replace("__DASHBOARD_PAYLOAD__", () => json);
     let exportedName = "dashboard.html";
     if (isDesktop) {
       // Desktop: the native save dialog replaces the browser download.

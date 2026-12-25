@@ -99,6 +99,12 @@
   --notice-value-font: var(--font-body);
 }
 
+/* Text size setting. Every font size multiplies by --text-scale where it is
+   used; data-text-size is set beside data-theme (themes.js). */
+:root { --text-scale: 1; }
+:root[data-text-size="large"] { --text-scale: 1.125; }
+:root[data-text-size="larger"] { --text-scale: 1.25; }
+
 @scope (:root[data-theme], :root:not([data-theme])){/* Static export viewer — theme-driven via CSS custom properties (overridden
    at runtime by the payload's theme). Brand fonts are embedded by the
    single-file build, so the exported file has no font network dependency. */
@@ -114,7 +120,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   line-height: 1.5;
 }
 
@@ -131,14 +137,14 @@ body {
 .export-head h1 {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 32px;
+  font-size: calc(32px * var(--text-scale));
   letter-spacing: 0.08em;
   margin: 0;
 }
 
 .export-meta {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--dusk);
   margin: 8px 0 0;
 }
@@ -164,7 +170,7 @@ body {
   margin: 0 0 24px;
 }
 
-.export-filter { display: grid; gap: 4px; color: var(--slate-600); font-size: 12px; }
+.export-filter { display: grid; gap: 4px; color: var(--slate-600); font-size: calc(12px * var(--text-scale)); }
 .export-filter input, .export-filter select, .export-filters button {
   min-height: 34px;
   border: 1px solid var(--border-control);
@@ -182,7 +188,7 @@ body {
 .export-crossfilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4-6); flex-basis: 100%; }
 .export-crossfilters[hidden] { display: none; }
 .export-saved-views { display:flex; align-items:end; gap:8px; margin:0 0 16px; }
-.export-saved-views label { display:grid; gap:4px; color:var(--slate-600); font-size:12px; }
+.export-saved-views label { display:grid; gap:4px; color:var(--slate-600); font-size:calc(12px * var(--text-scale)); }
 .export-saved-views select, .export-saved-views button { min-height:34px; border:1px solid var(--border-control); border-radius: var(--radius-viewer-field); background:var(--bg-surface); color:var(--ink); font:inherit; padding:var(--space-4-5) 8px; }
 .export-saved-views button { cursor:pointer; }
 .export-crossfilters button { min-height: 30px; border-color: var(--border-control); background: var(--slate-50); color: var(--slate-700); }
@@ -216,7 +222,7 @@ body {
 
 .export-notice {
   color: var(--slate-500);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   padding: 32px 0;
 }
 
@@ -231,13 +237,13 @@ body {
 
 .export-unlock h1 {
   margin: 0 0 8px;
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale));
   line-height: 1.2;
 }
 
 .export-unlock-note {
   margin: 0 0 16px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   color: var(--slate-600);
 }
 
@@ -250,7 +256,7 @@ body {
   display: grid;
   gap: 4px;
   color: var(--slate-600);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .export-unlock-label input {
@@ -260,7 +266,7 @@ body {
   border-radius: 6px;
   background: var(--bg-surface);
   color: var(--ink);
-  font: 14px var(--font-body);
+  font: calc(14px * var(--text-scale)) var(--font-body);
 }
 
 .export-unlock-submit {
@@ -278,7 +284,7 @@ body {
 .export-unlock-error {
   margin: 0;
   color: var(--danger);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .export-tile-error {
@@ -290,12 +296,12 @@ body {
 
 .export-tile-error-title {
   font-family: var(--font-display);
-  font-size: var(--text-card-name);
+  font-size: calc(var(--text-card-name) * var(--text-scale));
   margin-bottom: 4px;
 }
 
 .export-tile-error-msg {
-  font-size: var(--text-ui);
+  font-size: calc(var(--text-ui) * var(--text-scale));
   color: var(--slate-500);
 }
 
@@ -326,24 +332,24 @@ body {
 button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: var(--viewer-disabled-opacity); cursor: var(--viewer-disabled-cursor); }
 
 /* UX-7 V2: title block — plain ivory, one accent moment (the badge). */
-.export-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; background: var(--periwinkle); color: var(--accent-text); font: 500 12px var(--font-body); letter-spacing: 0.02em; }
+.export-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; background: var(--periwinkle); color: var(--accent-text); font: 500 calc(12px * var(--text-scale)) var(--font-body); letter-spacing: 0.02em; }
 .export-head h1 { margin: 12px 0 8px; line-height: 1.2; }
-.export-fact { margin: 0; font: 14px var(--font-body); color: var(--ink); }
-.export-note { margin: 8px 0 0; font-size: 14px; color: var(--slate-600); max-width: 72ch; }
+.export-fact { margin: 0; font: calc(14px * var(--text-scale)) var(--font-body); color: var(--ink); }
+.export-note { margin: 8px 0 0; font-size: calc(14px * var(--text-scale)); color: var(--slate-600); max-width: 72ch; }
 .export-head .export-freeze-notice { margin-top: 16px; }
 .export-saved-views { margin: 0 0 24px; }
 
 /* UX-7 V4: one document, tab-shaped anchor navigation, no hidden pages. */
 .export-page-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 24px; border-bottom: 1px solid var(--slate-200); }
-.export-page-tabs a { display: inline-block; padding: 8px 12px; border: 1px solid var(--slate-200); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--viewer-tab-bg); color: var(--ink); font: 14px var(--font-body); text-decoration: none; overflow-wrap: anywhere; }
+.export-page-tabs a { display: inline-block; padding: 8px 12px; border: 1px solid var(--slate-200); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--viewer-tab-bg); color: var(--ink); font: calc(14px * var(--text-scale)) var(--font-body); text-decoration: none; overflow-wrap: anywhere; }
 .export-page-tabs a:hover { background: var(--slate); }
 .export-page { margin: 0 0 24px; }
-.export-page-heading { margin: 0 0 24px; font: 400 24px var(--font-display); letter-spacing: 0.04em; scroll-margin-top: 16px; }
+.export-page-heading { margin: 0 0 24px; font: 400 calc(24px * var(--text-scale)) var(--font-display); letter-spacing: 0.04em; scroll-margin-top: 16px; }
 .export-page-heading:target { outline: 2px solid var(--dusk); outline-offset: 4px; border-radius: 2px; }
 
 /* UX-7 V3: filters as a compact control group, not a card. */
-.export-filters-heading { margin: 0; font: 400 16px var(--font-display); letter-spacing: 0.04em; }
-.export-filters-caption { margin: 0; color: var(--slate-600); font-size: 12px; }
+.export-filters-heading { margin: 0; font: 400 calc(16px * var(--text-scale)) var(--font-display); letter-spacing: 0.04em; }
+.export-filters-caption { margin: 0; color: var(--slate-600); font-size: calc(12px * var(--text-scale)); }
 .export-filter-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; }
 .export-filters > .export-restore { justify-self: start; }
 .export-print-filters { display: none; }
@@ -355,10 +361,10 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: v
 .export-page > .export-notice { padding: 0; margin: 0; }
 .export-card .db-chart-title { margin: 0 0 4px; }
 .export-card-footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--slate-200); display: grid; gap: 4px; }
-.export-card-footer p { margin: 0; color: var(--slate-600); font-size: 12px; }
+.export-card-footer p { margin: 0; color: var(--slate-600); font-size: calc(12px * var(--text-scale)); }
 .export-card-footer .chart-data { margin-top: 4px; }
 .export-card .export-tile-empty, .export-card .export-tile-error { border: 0; padding: 16px 0; min-height: 0; background: transparent; }
-.export-tile .db-kpi-value { font-size: 32px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.export-tile .db-kpi-value { font-size: calc(32px * var(--text-scale)); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 }
 
 /* Export head: keep the existing page/filter DOM and control ownership.
@@ -404,13 +410,13 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: v
 .export-as-shared { margin-top: 12px; padding: 6px 10px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-surface); color: var(--ink); font: inherit; cursor: pointer; }
 .export-as-shared[hidden] { display: none; }
 #export-root .export-reading-nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; justify-content: space-between; }
-#export-root .export-reading-nav a { padding: 8px 12px; border-radius: 6px; background: var(--white); color: var(--ink); font: 14px var(--font-body); text-decoration: none; overflow-wrap: anywhere; }
-#export-root .export-attribution { display: block; grid-column: 1 / -1; padding: 16px 0 0; background: transparent; color: var(--slate-600); font: 12px var(--font-body); letter-spacing: normal; }
+#export-root .export-reading-nav a { padding: 8px 12px; border-radius: 6px; background: var(--white); color: var(--ink); font: calc(14px * var(--text-scale)) var(--font-body); text-decoration: none; overflow-wrap: anywhere; }
+#export-root .export-attribution { display: block; grid-column: 1 / -1; padding: 16px 0 0; background: transparent; color: var(--slate-600); font: calc(12px * var(--text-scale)) var(--font-body); letter-spacing: normal; }
 #export-root .export-unlock { padding: 32px; border-radius: 12px; box-shadow: var(--shadow-card); border-top: 3px solid var(--periwinkle); }
-#export-root .export-unlock h1 { font: 400 28px/1.2 var(--font-display); letter-spacing: .04em; margin-bottom: 12px; }
+#export-root .export-unlock h1 { font: 400 calc(28px * var(--text-scale))/1.2 var(--font-display); letter-spacing: .04em; margin-bottom: 12px; }
 #export-root .export-unlock-note { padding-bottom: 16px; border-bottom: 1px solid var(--slate-200); }
 @media screen {
-  .export-print-filters.export-summary-active:not([hidden]) { display: block; margin: 0 0 16px; color: var(--slate-600); font-size: 12px; overflow-wrap: anywhere; }
+  .export-print-filters.export-summary-active:not([hidden]) { display: block; margin: 0 0 16px; color: var(--slate-600); font-size: calc(12px * var(--text-scale)); overflow-wrap: anywhere; }
 }
 @media screen and (min-width: 1000px) {
   #export-root > .export-page:nth-child(1 of .export-page) > .export-print-filters { grid-column: 1 / -1; grid-row: 5; }

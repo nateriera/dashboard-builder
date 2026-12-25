@@ -686,11 +686,37 @@ function mount(el, chartFn, options) {
   const width = Math.max(120, (el.clientWidth || 640) - 32);
   const body = frame.querySelector('.db-chart-body');
   if (options.sizing === 'auto' || !el.clientHeight) { body.replaceChildren(chartFn(width, options.preferredHeight || 260)); return; }
-  // A tile of fixed height: whatever the card, legend and data row do not take.
-  const room = () => el.clientHeight - (frame.getBoundingClientRect().height - body.getBoundingClientRect().height) - (options.footerHeight ?? 40) - (options.legendSpace || 0) - 4;
-  let height = room();
-  if (height < 160) { frame.style.paddingBlock = '8px'; height = room(); } // short tiles give their padding to the plot
-  body.replaceChildren(drawAtFixedHeight(() => chartFn(width, Math.max(100, Math.floor(height)))));
+  // A tile of fixed height: the chart takes what the card and the data row do
+  // not, and the plot takes what is left of that beside its own legend. Each is
+  // measured in this tile, so a legend that wraps costs the plot, not the tile.
+  const footer = options.footerHeight ?? dataRowHeight(el);
+  const room = () => el.clientHeight - (frame.getBoundingClientRect().height - body.getBoundingClientRect().height) - footer - 4;
+  let legend = options.footerHeight === undefined ? 0 : options.legendSpace || 0, drawn = Infinity;
+  for (let pass = 0; pass < 4; pass++) {
+    let height = room() - legend;
+    if (height < 160) { frame.style.paddingBlock = '8px'; height = room() - legend; } // short tiles give their padding to the plot
+    const before = [...body.childNodes];
+    body.replaceChildren(drawAtFixedHeight(() => chartFn(width, Math.max(MIN_PLOT, Math.floor(height)))));
+    const total = body.getBoundingClientRect().height, over = total - room();
+    if (total >= drawn) { body.replaceChildren(...before); return; } // a smaller plot gains nothing: keep the larger
+    if (over <= 0) return;
+    drawn = total;
+    legend += over;
+  }
+}
+
+// Only a guard: each chart keeps a larger minimum of its own (axes and legible
+// rows in axisLayout, the donut's ring), and a tile shorter than that scrolls.
+const MIN_PLOT = 40;
+
+/** The height a closed "View data" row takes in this tile, before it is there. */
+function dataRowHeight(el) {
+  const row = document.createElement('details'), summary = document.createElement('summary');
+  row.className = 'chart-data'; summary.textContent = 'View data'; row.append(summary);
+  el.append(row);
+  const css = getComputedStyle(row), height = row.getBoundingClientRect().height + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
+  row.remove();
+  return height || 0;
 }
 
 export const TILE_TYPES = {

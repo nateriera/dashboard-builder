@@ -25,7 +25,7 @@ import { applyTextSize, getTextSizeId, getTheme, getThemeId, setTextSize, setThe
 import { TILE_TYPES, DATASETS, DATASET_LABELS, CORE_DATASET_KEYS, resizeTileChart } from "./tiles/registry.js";
 import starterDashboard from "./data/starterDashboard.json";
 import { ROW_HEIGHT } from "./tiles/geometry.js";
-import { fitTileToContent, holdTileRows } from "./tiles/autofit.js";
+import { allowTileFit, fitTileToContent, holdTileRows } from "./tiles/autofit.js";
 import { guessMapping, normalizeRows, projectExportRows, EXPORT_ROW_EXTRAS, projectBackupDataset } from "./tiles/normalize.js";
 import {
   isUploadRef,
@@ -862,6 +862,7 @@ function buildChartSettings(meta, { guidance }) {
     meta.type = nextType;
     meta.tileOptions = {};
     host.replaceChildren(buildTileContent(nextType, meta));
+    if (isQueryRef(meta.dataset)) tileContentChanged(widget, meta); // other tiles have no fit here
     renderTile(widget);
     scheduleAutosave();
     rebuildTileInspector(meta);
@@ -1033,6 +1034,7 @@ function addTile(type, { id, x, y, w, h, title, source, dataset, tileOptions, dr
   // then frame the tile's rows to the rendered content.
   requestAnimationFrame(() => {
     resizeTileTitles(el);
+    if (fit) tileContentChanged(el, meta); // new, not restored from a saved layout
     renderTile(el);
     fitTileNow(el);
   });
@@ -1477,9 +1479,17 @@ function refreshQueryTiles() {
 function renderTileById(id) {
   const el = gridEl.querySelector(`[gs-id="${id}"]`);
   if (el) {
+    tileContentChanged(el, tileMeta.get(id));
     renderTile(el);
     fitTileNow(el);
   }
+}
+
+// Lets this tile's next fit through above Standard text size, where redraws
+// never resize tiles. A SQL tile uses it when its results land. Hand-sized
+// tiles and the viewer get no fit, so marking them would leave it for a redraw.
+function tileContentChanged(el, meta) {
+  if (meta?.sizing === "auto" && !isViewer()) allowTileFit(el);
 }
 
 // Fitting writes rows into the layout, which the viewer never does.

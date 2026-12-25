@@ -1,5 +1,12 @@
+import { getTextSizeId } from '../themes/themes.js';
 import { rowsForContent } from './geometry.js';
 const held = new WeakMap();
+const due = new WeakSet();
+/** This tile's own content changed, or it is new: its next fit may resize it at any text size. */
+export function allowTileFit(el) {
+  due.add(el);
+}
+
 /** Leave a tile's rows alone for as long as `isHeld()` says so. */
 export function holdTileRows(el, isHeld) {
   held.set(el, isHeld);
@@ -7,9 +14,13 @@ export function holdTileRows(el, isHeld) {
 
 // Measure intrinsic card content, not a nested scroll viewport. Gutters are
 // inside GridStack's row geometry, never added to the height of every row.
+// Above Standard, a fit nobody allowed comes from a redraw (loading, a theme, a
+// window resize, a page switch) and must leave the saved rows alone.
 export function fitTileToContent(grid, el) {
+  const allowed = due.delete(el);
   if (!el?.isConnected || !el.gridstackNode || el.classList.contains('ui-resizable-resizing') || document.body.classList.contains('present')) return;
   if (held.get(el)?.()) return;
+  if (!allowed && getTextSizeId() !== 'standard') return;
   const toolbar = el.querySelector('.tile-toolbar');
   const chart = el.querySelector('.tile-chart');
   if (!chart?.firstElementChild) return;

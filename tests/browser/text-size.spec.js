@@ -206,3 +206,116 @@ test('a content-sized SQL tile does not move its neighbours when the text size c
     expect(await live(page), `at ${name}`).toEqual(before);
   }
 });
+
+// Above Standard, redrawing the board must not write to it either. On this
+// board every one of these used to add a row to Requests and push the rest down.
+const drawn = page => expect(page.locator('[gs-id="Requests"] .db-card')).toBeVisible();
+async function chooseSize(page, name) {
+  await clickHeaderAction(page, '#btn-theme');
+  await choice(page, name).click();
+  await page.keyboard.press('Escape');
+  await settled(page);
+}
+async function chooseTheme(page, name) {
+  await clickHeaderAction(page, '#btn-theme');
+  await page.locator('.theme-option', { hasText: name }).click();
+  await settled(page);
+}
+const redraws = {
+  'reloading': async page => { await page.reload(); await loaded(page); await drawn(page); },
+  'resizing the window': async page => {
+    await page.setViewportSize({ width: 701, height: 790 }); await settled(page);
+    await page.setViewportSize({ width: 700, height: 800 });
+  },
+  'a theme round trip': async page => { await chooseTheme(page, 'Slate'); await chooseTheme(page, 'Paper'); },
+  'leaving the page and returning': async page => {
+    await page.locator('#page-tabs').getByRole('tab', { name: 'Detail' }).click(); await settled(page);
+    await page.locator('#page-tabs').getByRole('tab', { name: 'Overview' }).click(); await drawn(page);
+  }
+};
+const twoPages = { ...pushBoard, pages: [...pushBoard.pages, { id: 'page-2', name: 'Detail' }] };
+for (const [name, redraw] of Object.entries(redraws)) {
+  test(`at Larger, ${name} leaves every tile where it was, live and saved`, async ({ page }) => {
+    await page.addInitScript(([key, layout]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, layout); }, [LAYOUT, JSON.stringify(twoPages)]);
+    await openPushBoard(page);
+    await autosave(page, 'Before');
+    const before = await live(page), beforeSizing = await sizing(page);
+    await chooseSize(page, 'Larger');
+    await redraw(page); await settled(page);
+    expect(await live(page)).toEqual(before);
+    await autosave(page, 'After');
+    expect(await saved(page)).toEqual(before);
+    expect(await sizing(page)).toEqual(beforeSizing);
+  });
+}
+
+// A tile's own data changing, or a tile being added, still fits it to its content.
+async function uploadInto(page, id, name, rows) {
+  await page.locator(`[gs-id="${id}"] .tile-data-btn`).click();
+  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.locator('.data-popover input[type=file]').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(`label,value\n${rows}`) });
+  await page.locator('.data-apply').first().click();
+  await expect(page.locator(`[gs-id="${id}"] .tile-data-label`)).toContainText(name);
+  await settled(page);
+}
+const rowsOf = (page, id) => page.locator(`[gs-id="${id}"]`).evaluate(el => el.gridstackNode.h);
+for (const [size, short, tall, h] of [['standard', 8, 18, 19], ['larger', 9, 19, 21]]) {
+  test(`at ${size}, new data still fits its tile, and only its growth moves the others`, async ({ page }) => {
+    await store(page, size);
+    await openPushBoard(page);
+    // What GridStack does with Requests at a given height, everything else as saved.
+    const board = h => {
+      const push = Math.max(0, h - 18);
+      return [`Every-request,0,${34 + push},12,16`, 'Headlines,6,0,6,12', `Requests,0,0,6,${h}`, 'Scatter,6,18,6,16', `Trend,0,${18 + push},6,16`];
+    };
+    await uploadInto(page, 'Requests', 'none.csv', 'Parks,3\nRoads,5'); // the tile's filter leaves nothing: a short message
+    expect(await live(page)).toEqual(board(short));
+    await uploadInto(page, 'Requests', 'some.csv', 'Housing,12\nRoads,5'); // a whole chart again
+    expect(await live(page)).toEqual(board(tall));
+    await chooseTheme(page, 'Slate');
+    expect(await live(page), 'the redraw after it').toEqual(board(tall));
+    expect(await saved(page)).toEqual(board(tall));
+  });
+
+  test(`at ${size}, a new tile is fitted to its content and moves nothing else`, async ({ page }) => {
+    await store(page, size);
+    await page.addInitScript(([key, layout]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, layout); }, [LAYOUT, JSON.stringify(pushBoard)]);
+    await page.goto('/'); await loaded(page); await drawn(page); await settled(page);
+    const before = await live(page);
+    await page.locator('.palette-item[data-tile-type="bar"]').click();
+    await settled(page);
+    const after = await live(page), added = after.filter(tile => !before.includes(tile));
+    expect(added.map(tile => tile.split(',').slice(1).join())).toEqual([`0,50,6,${h}`]);
+    expect(after.filter(tile => !added.includes(tile))).toEqual(before);
+    await chooseTheme(page, 'Slate');
+    expect(await live(page), 'the redraw after it').toEqual(after);
+  });
+}
+
+// A SQL tile's results land after the redraw that asked for them, so they carry
+// the redraw's answer: no resize. An edit to the tile itself still fits it.
+test('at Larger, a SQL tile keeps its rows when a redraw reruns it and fits when it is edited', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.goto('/'); await loaded(page);
+  const sql = { ...block('SQL-bars', 'bar', 'query:counts', 0, 0, 6, 16, 'auto'), source: 'SQL' };
+  const board = { ...pushBoard, filters: [], tiles: [sql, block('Below', 'line', 'timeseries', 0, 18, 6, 16)],
+    queries: { counts: { name: 'Counts', sql: "SELECT 'Housing' AS label, 12 AS value", columns: ['label', 'value'], fieldKeys: ['label', 'value'], mapping: { label: 'label', value: 'value' }, dependencies: [], trusted: true } } };
+  await page.locator('#file-import').setInputFiles({ name: 'sql.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(board)) });
+  await expect(page.locator('#status')).toContainText('Imported');
+  await settled(page);
+  // Approve the query in storage, so that loading the page is what runs it.
+  await page.evaluate(() => {
+    const key = 'dashbuilder.queries.v1';
+    localStorage.setItem(key, localStorage.getItem(key).replace('"trusted":false', '"trusted":true'));
+    localStorage.setItem('dashbuilder.textSize.v1', 'larger');
+  });
+  const ran = async () => { await expect(page.locator('[gs-id="SQL-bars"] .db-card svg').first()).toBeVisible({ timeout: 20000 }); await settled(page); };
+  const before = await live(page);
+  await page.reload(); await loaded(page); await ran();
+  expect(await live(page), 'reload').toEqual(before);
+  await chooseTheme(page, 'Slate'); await ran();
+  expect(await live(page), 'theme').toEqual(before);
+  await page.locator('[gs-id="SQL-bars"] textarea.tile-title').fill('Counted');
+  await page.locator('[gs-id="SQL-bars"] textarea.tile-title').blur(); await ran();
+  expect(await live(page), 'edit').toEqual(['Below,0,19,6,16', 'SQL-bars,0,0,6,19']);
+});

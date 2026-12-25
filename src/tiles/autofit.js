@@ -1,8 +1,15 @@
 import { rowsForContent } from './geometry.js';
+const held = new WeakMap();
+/** Leave a tile's rows alone for as long as `isHeld()` says so. */
+export function holdTileRows(el, isHeld) {
+  held.set(el, isHeld);
+}
+
 // Measure intrinsic card content, not a nested scroll viewport. Gutters are
 // inside GridStack's row geometry, never added to the height of every row.
 export function fitTileToContent(grid, el) {
   if (!el?.isConnected || !el.gridstackNode || el.classList.contains('ui-resizable-resizing') || document.body.classList.contains('present')) return;
+  if (held.get(el)?.()) return;
   const toolbar = el.querySelector('.tile-toolbar');
   const chart = el.querySelector('.tile-chart');
   if (!chart?.firstElementChild) return;

@@ -114,3 +114,95 @@ test('at Larger, the 390px viewer has no sideways overflow and its notice can be
   await page.locator('#btn-dismiss-viewer-notice').click();
   await expect(page.locator('#viewer-notice')).toBeHidden();
 });
+
+// Text size is a view preference: it must never resize or move a tile. At
+// 700px a content-sized tile needs another row at Larger, and that row used to
+// push its neighbours down for good.
+const LAYOUT = 'dashboard-builder:layout:v1';
+const block = (id, type, dataset, x, y, w, h, sizing = 'manual') =>
+  ({ id, type, title: id.replace('-', ' '), dataset, binding: { mode: 'explicit', ref: dataset }, sizing, tileOptions: {}, pageId: 'page-1', x, y, w, h });
+const pushBoard = {
+  app: 'dashboard-builder', version: 5, rowHeight: 24, theme: 'paper',
+  pages: [{ id: 'page-1', name: 'Overview' }], currentPageId: 'page-1', parameters: [], savedViews: [],
+  filters: [{ id: 'filter-label', field: 'label', op: 'is', values: ['Housing'], scope: 'charts', targets: [{ tileId: 'Requests', field: 'label' }] }],
+  tiles: [
+    block('Requests', 'bar', 'categorical', 0, 0, 6, 16, 'auto'),
+    block('Headlines', 'kpi', 'kpis', 6, 0, 6, 12),
+    block('Trend', 'line', 'timeseries', 0, 18, 6, 16),
+    block('Scatter', 'scatter', 'scatter', 6, 18, 6, 16),
+    block('Every-request', 'table', 'stacked', 0, 34, 12, 16)
+  ]
+};
+const live = page => page.evaluate(() => [...document.querySelectorAll('.grid-stack-item')].map(({ gridstackNode: n }) => [n.id, n.x, n.y, n.w, n.h].join()).sort());
+const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).tiles.map(t => [t.id, t.x, t.y, t.w, t.h].join()).sort(), LAYOUT);
+const sizing = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).tiles.map(t => [t.id, t.sizing].join()).sort(), LAYOUT);
+const settled = page => page.waitForTimeout(700); // past the refit frame and the 400ms autosave
+async function openPushBoard(page) {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.addInitScript(([key, layout]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, layout); }, [LAYOUT, JSON.stringify(pushBoard)]);
+  await page.goto('/'); await loaded(page);
+  await expect(page.locator('[gs-id="Requests"] .db-card')).toBeVisible();
+  await settled(page);
+}
+// An edit that leaves geometry alone but goes through the real autosave.
+async function autosave(page, title) {
+  const field = page.locator('[gs-id="Every-request"] textarea.tile-title');
+  await field.fill(title); await field.blur();
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).tiles.find(t => t.id === 'Every-request').title, LAYOUT)).toBe(title);
+}
+
+for (const route of [['Larger', 'Standard'], ['Large', 'Larger', 'Standard']]) {
+  test(`Standard to ${route.join(' to ')} leaves every tile where it was, live and saved`, async ({ page }) => {
+    await openPushBoard(page);
+    await autosave(page, 'Before');
+    const before = await live(page), beforeSizing = await sizing(page);
+    expect(await saved(page)).toEqual(before);
+    await clickHeaderAction(page, '#btn-theme');
+    for (const name of route) {
+      await choice(page, name).click();
+      await settled(page);
+      expect(await live(page), `at ${name}`).toEqual(before);
+    }
+    await page.keyboard.press('Escape');
+    await autosave(page, 'After');
+    expect(await saved(page)).toEqual(before);
+    expect(await sizing(page)).toEqual(beforeSizing);
+    expect(await live(page)).toEqual(before);
+  });
+}
+
+test('theme switching leaves the same board where it was', async ({ page }) => {
+  await openPushBoard(page);
+  const before = await live(page);
+  for (const name of ['Slate', 'Dusk', 'Plain', 'Paper']) {
+    await clickHeaderAction(page, '#btn-theme');
+    await page.locator('.theme-option', { hasText: name }).click();
+    await settled(page);
+    expect(await live(page), name).toEqual(before);
+  }
+});
+
+// A SQL tile refits when its query lands, after the rest of the board.
+test('a content-sized SQL tile does not move its neighbours when the text size changes', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.goto('/'); await loaded(page);
+  const sql = { ...block('SQL-bars', 'bar', 'query:counts', 0, 0, 6, 16, 'auto'), source: 'SQL' };
+  const board = { ...pushBoard, filters: [], tiles: [sql, block('Below', 'line', 'timeseries', 0, 40, 6, 16)],
+    queries: { counts: { name: 'Counts', sql: "SELECT 'Housing' AS label, 12 AS value", columns: ['label', 'value'], fieldKeys: ['label', 'value'], mapping: { label: 'label', value: 'value' }, dependencies: [], trusted: true } } };
+  await page.locator('#file-import').setInputFiles({ name: 'sql.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(board)) });
+  await expect(page.locator('#status')).toContainText('Imported');
+  await page.evaluate(async () => { (await import('/src/data/queries.js')).getQuery('counts').trusted = true; });
+  // Any redraw runs the approved query; the tile then takes its Standard rows.
+  await clickHeaderAction(page, '#btn-theme');
+  await page.locator('.theme-option', { hasText: 'Paper' }).click();
+  await expect(page.locator('[gs-id="SQL-bars"] .db-card svg').first()).toBeVisible({ timeout: 20000 });
+  await settled(page);
+  const before = await live(page);
+  await clickHeaderAction(page, '#btn-theme');
+  for (const name of ['Larger', 'Standard']) {
+    await choice(page, name).click();
+    await expect(page.locator('[gs-id="SQL-bars"] .db-card svg').first()).toBeVisible();
+    await settled(page);
+    expect(await live(page), `at ${name}`).toEqual(before);
+  }
+});

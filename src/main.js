@@ -25,7 +25,7 @@ import { applyTextSize, getTextSizeId, getTheme, getThemeId, setTextSize, setThe
 import { TILE_TYPES, DATASETS, DATASET_LABELS, CORE_DATASET_KEYS, resizeTileChart } from "./tiles/registry.js";
 import starterDashboard from "./data/starterDashboard.json";
 import { ROW_HEIGHT } from "./tiles/geometry.js";
-import { fitTileToContent } from "./tiles/autofit.js";
+import { fitTileToContent, holdTileRows } from "./tiles/autofit.js";
 import { guessMapping, normalizeRows, projectExportRows, EXPORT_ROW_EXTRAS, projectBackupDataset } from "./tiles/normalize.js";
 import {
   isUploadRef,
@@ -302,6 +302,34 @@ function restoreEntryLayout(session) {
   }
   const meta = tileMeta.get(session.id);
   if (meta) meta.sizing = session.sizing;
+}
+
+// Text size is a view preference: it redraws the tiles but must not resize or
+// move them. Content-sized tiles refit on the frame after a redraw, so their
+// geometry is put back on that same frame, before anything paints or saves.
+// SQL tiles refit whenever their query lands, so that refit is held instead.
+// The viewer never refits tiles or saves its geometry, so it needs neither.
+function keepLayoutThrough(redraw) {
+  if (isViewer()) { redraw(); return; }
+  const entryLayout = new Map();
+  const entrySizing = new Map();
+  for (const widget of grid.getGridItems()) {
+    const node = widget.gridstackNode;
+    if (!node) continue;
+    entryLayout.set(widget, { x: node.x, y: node.y, w: node.w, h: node.h });
+    const meta = tileMeta.get(node.id);
+    if (meta) entrySizing.set(widget, { meta, sizing: meta.sizing });
+  }
+  redraw();
+  for (const [widget, { meta }] of entrySizing) {
+    if (!isQueryRef(meta.dataset)) continue;
+    const token = meta.renderToken;
+    holdTileRows(widget, () => meta.renderToken === token);
+  }
+  requestAnimationFrame(() => {
+    restoreEntryLayout({ entryLayout });
+    for (const [widget, { meta, sizing }] of entrySizing) if (widget.isConnected) meta.sizing = sizing;
+  });
 }
 
 function finishArrangement({ restore = false, focus = true, announce = true } = {}) {
@@ -2041,10 +2069,12 @@ if (btnTheme) {
       },
       textSize: getTextSizeId(),
       onTextSize: (id) => {
-        setTextSize(id);
-        fitHeaderActions();
-        resizeTileTitles();
-        renderAllTiles(); // plot heights are worked out from the text around them
+        keepLayoutThrough(() => {
+          setTextSize(id);
+          fitHeaderActions();
+          resizeTileTitles();
+          renderAllTiles(); // plot heights are worked out from the text around them
+        });
         setStatus(`Text size: ${TEXT_SIZES.find((size) => size.id === id).name}`);
       }
     });

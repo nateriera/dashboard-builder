@@ -72,7 +72,7 @@ async function noteFit(page) {
   return page.locator('.grid-stack-item:has(.db-annotation)').evaluate(item => {
     const body = item.querySelector('.tile-chart');
     const box = body.getBoundingClientRect();
-    const node = [...item.querySelector('.db-annotation').childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.includes('Measures:'));
+    const node = [...item.querySelectorAll('.db-annotation > p')].flatMap(p => [...p.childNodes]).find(n => n.nodeType === Node.TEXT_NODE && n.textContent.includes('Measures:'));
     const range = document.createRange();
     range.setStart(node, node.textContent.indexOf('Measures:')); range.setEnd(node, node.textContent.length);
     const lines = [...range.getClientRects()].filter(r => r.width > 0);

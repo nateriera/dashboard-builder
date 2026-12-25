@@ -985,8 +985,13 @@ export const TILE_TYPES = {
   text: {
     label: "Text / annotation", description: "Notes, headings and methodology", fields: [], noData: true,
     datasets: [], defaultSize: {w:12,h:2}, defaultTitle: "Annotation",
-    controls: [{type:"textarea",key:"body",label:"Text",default:"",maxLength:10000,rows:5}],
-    render(el,{options}) { el.replaceChildren(textAnnotation(options.tileOptions?.body || "")); }
+    controls: [
+      {type:"textarea",key:"body",label:"Text",default:"",maxLength:10000,rows:5},
+      {type:"select",key:"size",label:"Size",default:"body",options:[["body","Body"],["large","Large"],["heading","Heading"],["display","Display"]]},
+      {type:"select",key:"emphasis",label:"Emphasis",default:"normal",options:[["normal","Normal"],["muted","Muted"],["strong","Strong"]]},
+      {type:"select",key:"align",label:"Alignment",default:"left",options:[["left","Left"],["center","Centre"]]}
+    ],
+    render(el,{options}) { el.replaceChildren(textAnnotation(options.tileOptions?.body || "", options.tileOptions)); }
   },
 
   stackedBar: {

@@ -1774,8 +1774,12 @@ body:not(.present) .tile-note .tile-title-row { justify-content: flex-end; gap: 
 body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) { height: 24px; min-height: 24px; min-width: 24px; padding: 0 6px; line-height: 22px; text-align: center; }
 body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) :is(.tl-full, .tl-short) { display: none; }
 body:not(.present) .tile-note :is(.tile-arrange-btn, .tile-settings-btn, .tile-remove) .tl-glyph { display: inline; }
-body:not(.present) .tile-note .db-annotation { font-size: calc(13px * var(--text-scale)); line-height: 1.35; padding: 2px 4px; }
+body:not(.present) .tile-note .db-annotation { padding: 2px 4px; }
+/* Body text only: the larger sizes are the same on every surface (chartStyles). */
+body:not(.present) .tile-note .db-annotation.size-body { font-size: calc(13px * var(--text-scale)); line-height: 1.35; }
 body:not(.present) .tile-note .db-annotation::before { content: ""; float: right; width: calc(var(--note-toolbar-w) + var(--note-toolbar-inset) + 4px); height: var(--note-toolbar-h); }
+/* Centred lines beside the toolbar would not line up with those below it, so a centred note starts under it. */
+body:not(.present) .tile-note .db-annotation.align-center::before { display: block; float: none; width: auto; }
 
 /* Token-driven placeholders on themed input surfaces; native white inputs keep their UA style. */
 .tpl-name-input::placeholder,
@@ -1818,7 +1822,8 @@ body.viewer .tile-chart { flex: none; min-width: 0; overflow: visible; }
 /* KPI tiles are size containers; a height taken from content needs width only. */
 body.viewer .tile > .tile-chart:has(> .db-card .db-kpi-row) { container-type: inline-size; }
 /* No toolbar to flow around, so a note reads as plain text. */
-body.viewer .tile-note .db-annotation { padding: 16px; font-size: calc(14px * var(--text-scale)); line-height: 1.45; }
+body.viewer .tile-note .db-annotation { padding: 16px; }
+body.viewer .tile-note .db-annotation.size-body { font-size: calc(14px * var(--text-scale)); line-height: 1.45; }
 body.viewer .tile-note .db-annotation::before { content: none; }
 body.viewer .tile :is(.db-chart-body, .chart-data) { min-width: 0; max-width: 100%; overflow-x: auto; }
 .tile > .tile-toolbar { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }

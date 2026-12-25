@@ -135,6 +135,9 @@ export function validateLayout(input) {
         tileOptions[k]=mappings;
       }
       else if (k === 'body' && e.noData) tileOptions.body = text(v,'annotation',10000);
+      else if (k === 'size' && ['body','large','heading','display'].includes(v) && t.type === 'text') tileOptions.size = v;
+      else if (k === 'emphasis' && ['normal','muted','strong'].includes(v) && t.type === 'text') tileOptions.emphasis = v;
+      else if (k === 'align' && ['left','center'].includes(v) && t.type === 'text') tileOptions.align = v;
       else if (k === 'mode' && ['stacked','grouped'].includes(v) && ['stackedBar','stackedColumn'].includes(t.type)) tileOptions.mode = v;
       else if (k === 'binCount' && Number.isInteger(v) && v >= 5 && v <= 100 && t.type === 'histogram') tileOptions.binCount = v;
       else if (k === 'sort' && ['desc','asc','data'].includes(v) && ['bar','column','dot','smallMultiples'].includes(t.type)) tileOptions.sort = v;

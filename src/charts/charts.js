@@ -666,8 +666,12 @@ export function dataTableChart(data, { sizing = "manual" } = {}) {
   table.append(thead,tbody);scroll.append(table);wrap.append(hint,scroll);return wrap;
 }
 
-export function textAnnotation(body = "") {
-  const node=document.createElement("div");node.className="db-annotation";node.textContent=String(body);return node;
+// Blank lines separate paragraphs; a single newline is a line break inside one.
+export function textAnnotation(body = "", { size = "body", emphasis = "normal", align = "left" } = {}) {
+  const node=document.createElement("div");node.className=`db-annotation size-${size} emphasis-${emphasis} align-${align}`;
+  const blocks=String(body).split(/\r?\n(?:[ \t]*\r?\n)+/).filter(block=>block.trim());
+  for(const block of blocks.length?blocks:[""]){const p=document.createElement("p");p.textContent=block;node.append(p);}
+  return node;
 }
 
 // ── Choropleth (state / county maps) ─────────────────────────────────────────
@@ -889,6 +893,14 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .db-data-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--white); color: var(--slate-600); font-weight: 600; }
 .db-data-table-grid td { font-variant-numeric: tabular-nums; }
 .db-annotation { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); line-height: 1.45; padding: 4px; }
+.db-annotation > p { margin: 0; }
+.db-annotation > p + p { margin-top: .75em; }
+.db-annotation.size-large { font-size: calc(20px * var(--text-scale)); line-height: 1.35; }
+.db-annotation.size-heading { font-size: calc(24px * var(--text-scale)); line-height: 1.25; }
+.db-annotation.size-display { font-size: calc(32px * var(--text-scale)); line-height: 1.15; }
+.db-annotation.emphasis-muted { color: var(--slate-500); }
+.db-annotation.emphasis-strong { font-weight: 600; }
+.db-annotation.align-center { text-align: center; }
 .db-heatmap-legend { margin: 2px 6% 4px 12%; }
 .db-heatmap-ramp { height: 9px; border-radius: var(--radius-sliver); }
 .db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: calc(var(--text-note) * var(--text-scale)); margin-top: 3px; }

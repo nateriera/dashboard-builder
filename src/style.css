@@ -1807,6 +1807,8 @@ body.viewer #grid-wrap #btn-add-chart,
 body.viewer #app-header :is(#btn-data, #btn-templates, #btn-save, #btn-import, #btn-clear, #btn-show-guidance, #btn-open-project, #btn-save-project, #btn-save-project-as) { display: none !important; }
 #viewer-empty { display: none; }
 body.viewer:not(.present) #viewer-empty:not([hidden]) { display: block; margin: 0; padding: 32px 16px; color: var(--slate-600); text-align: center; }
+/* The passing status line would cover the notice under the header and its Dismiss button. */
+body.viewer:not(.present) #app-header #status { position: fixed; top: auto; bottom: 16px; }
 body.viewer #app-header .brand { flex: 1 0 100%; min-width: 0; }
 body.viewer #app-header .brand h1 { white-space: normal; overflow-wrap: anywhere; }
 body.viewer #app-header .header-actions { flex: 1 0 100%; width: auto; margin: 0; flex-wrap: wrap; justify-content: flex-start; }

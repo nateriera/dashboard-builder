@@ -2073,6 +2073,7 @@ if (btnTheme) {
       onSelect: (id) => {
         setTheme(id);
         refreshThemeButton();
+        resizeTileTitles(); // themes set titles in different faces and sizes
         renderAllTiles();
         scheduleAutosave();
         setStatus(`Theme: ${getTheme().name}`);

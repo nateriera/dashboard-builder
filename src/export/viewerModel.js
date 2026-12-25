@@ -106,6 +106,24 @@ export function describeFilterValue(filter) {
   return filter.op === 'is-not' ? `not ${list}` : list;
 }
 
+/**
+ * What the print summary lists for one page. A parameter bound to a filter is
+ * the same choice shown twice, so it is listed once, under the parameter's name.
+ * `filters` are the page's applied filters.
+ */
+export function printEntries(filters, parameters, label) {
+  const bound = parameter => (parameter.bindings || []).filter(binding => binding.kind === 'filter').map(binding => binding.filterId);
+  const covered = new Set(parameters.flatMap(bound));
+  return [
+    ...filters.filter(filter => !covered.has(filter.id)).map(filter => ({ label: label(filter), value: describeFilterValue(filter) })),
+    ...parameters.map(parameter => {
+      const filter = filters.find(item => bound(parameter).includes(item.id));
+      const value = parameter.value;
+      return { label: label(parameter), value: filter ? describeFilterValue(filter) : value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? 'Not set') };
+    })
+  ];
+}
+
 /** "Filters at print time: {label}: {value}; …" or null when nothing applies. */
 export function printFilterSummary(entries) {
   if (!entries.length) return null;

@@ -84,10 +84,11 @@ test('as shared restores original filters, parameters, crossfilters, theme and s
   await page.getByLabel('value maximum').fill('10');
   await expect(reset).toBeVisible();
   const summary = page.locator('.export-print-filters');
-  await expect(summary).toBeVisible();
+  await expect(summary).toBeHidden(); // print only
   const screenText = await summary.textContent();
   expect(screenText).toContain('Selected service: Food');
   await page.emulateMedia({ media: 'print' });
+  await expect(summary).toBeVisible();
   await expect(summary).toHaveText(screenText);
   await expect(reset).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
@@ -109,7 +110,7 @@ test('as shared restores original filters, parameters, crossfilters, theme and s
   await expect(reset).toBeHidden();
   await page.getByLabel('Saved dashboard view', { exact: true }).selectOption('empty');
   await page.getByRole('button', { name: 'Apply view' }).click();
-  await expect(summary).toBeVisible();
+  await expect(summary).toBeHidden();
   await expect(summary).toContainText('Service category: Not applied');
   await expect(page.locator('.export-filters')).toHaveCount(0);
   await reset.click();

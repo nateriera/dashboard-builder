@@ -11,7 +11,7 @@ import { applyFilters, sortAndLimitRows } from "../data/filters.js";
 import { chartData } from "../ui/chartData.js";
 import { retainSourceRows } from '../data/rowProvenance.js';
 import { timeBrushPoints, timeBrushSelection } from '../charts/timeMarks.js';
-import { exportMetaFacts, exportFactLines, tileSourceLine, formatExportStamp, filterAppliesToPage, crossfilterShownOnPage, packTileRows, describeFilterValue, printFilterSummary, viewerStateEquals, relativePresetLabel } from './viewerModel.js';
+import { exportMetaFacts, exportFactLines, tileSourceLine, formatExportStamp, filterAppliesToPage, crossfilterShownOnPage, packTileRows, printEntries, printFilterSummary, viewerStateEquals, relativePresetLabel } from './viewerModel.js';
 import { isEncryptedPayload, decryptPayload } from './protect.js';
 
 document.head.appendChild(chartStyles);
@@ -444,19 +444,17 @@ function renderExport(payload) {
       else view.group.remove();
       view.restore.disabled = atExport;
       const summary = printFilterSummary([
-        ...view.pageFilters.map(filter => ({ label: controlLabel(filter), value: describeFilterValue(filter) })),
+        ...printEntries(view.pageFilters, parameters, controlLabel),
         ...payload.sharedDefaults.filters.filter(filter => filter.source !== 'crossfilter' && !filters.some(current => current.id === filter.id) && filterAppliesToPage(filter, view.page.id, tiles)).map(filter => ({ label: controlLabel(filter), value: 'Not applied' })),
-        ...parameters.map(parameter => ({ label: controlLabel(parameter), value: typeof parameter.value === 'object' ? JSON.stringify(parameter.value) : String(parameter.value ?? 'Not set') })),
         ...shown.map(filter => ({ label: payload.tiles.find(tile => tile.id === filter.sourceTile)?.title || 'Chart selection', value: crossfilterLabel(filter) }))
       ]);
-      // One filter summary node serves screen and print. The first page's
-      // printed summary also carries the author note, once, as front matter.
+      // Printed only: on screen the controls already show it. The first page's
+      // summary also carries the author note, once, as front matter.
       const coverNote = view === pageViews[0] ? facts.note : null;
       view.summary.replaceChildren();
       if (coverNote) view.summary.append(el('span', 'export-print-cover-note', coverNote));
       if (summary) view.summary.append(el('span', null, summary));
       view.summary.hidden = !summary && !coverNote;
-      view.summary.classList.toggle('export-summary-active', !atShared || view.pageFilters.some(filter => filter.values.length || filter.relativePreset) || shown.length > 0 || parameters.length > 0);
     }
     for (const { t, entry, chartEl } of rendered) {
       if (t.emptyMessage) {

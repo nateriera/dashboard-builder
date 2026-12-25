@@ -61,20 +61,28 @@ function diverging(t) {
   return (x) => (x < 0.5 ? neg(1 - x * 2) : pos((x - 0.5) * 2));
 }
 
+// The app's text size (Standard 1, Large 1.125, Larger 1.25). Read from the
+// page, not the setting, so an exported file uses the size it was saved with.
+const textScale = () => {
+  if (typeof document === "undefined" || typeof getComputedStyle !== "function") return 1;
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-scale")) || 1;
+};
+
 // Plot theme fragment, built from the theme. Spread into every Plot.plot
 // call — chart functions use themedPlot() instead of calling Plot.plot.
 function themePlotDefaults(t) {
+  const scale = textScale();
   return {
     style: {
       background: "transparent", // the card shows through
       color: t.ink,
       fontFamily: t.fonts.body,
-      fontSize: "13px",
+      fontSize: `${TICK_FONT_PX * scale}px`,
       overflow: "visible"
     },
     x: { tickSize: 0, tickPadding: 8, labelOffset: 40, line: false },
     // insetTop: the top tick label clears the "↑ label" above the frame.
-    y: { tickSize: 0, tickPadding: 8, labelOffset: 44, grid: true, line: false, insetTop: 8 },
+    y: { tickSize: 0, tickPadding: 8, labelOffset: 44, grid: true, line: false, insetTop: 8 * scale },
     color: { range: t.categorical }
   };
 }
@@ -204,7 +212,7 @@ function labelWidth(text, font) {
   if (measureContext === undefined) {
     try { measureContext = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1).getContext("2d") : null; } catch { measureContext = null; }
   }
-  const estimate = text.length * TICK_FONT_PX * 0.62;
+  const estimate = text.length * parseFloat(font) * 0.62;
   if (!measureContext) return estimate;
   measureContext.font = font;
   return Math.max(measureContext.measureText(text).width, estimate * 0.9);
@@ -217,7 +225,7 @@ function fitLabel(text, room, font) {
 }
 /** marginLeft (and, only when labels exceed the cap, a shortening tickFormat) for a left category axis. */
 export function categoryAxis(labels, width, theme = getTheme(), { min = 48, maxShare = 0.5 } = {}) {
-  const font = `${TICK_FONT_PX}px ${theme.chart.fonts.mono}`;
+  const font = `${TICK_FONT_PX * textScale()}px ${theme.chart.fonts.mono}`;
   const gap = 8 + 6; // Plot tickPadding + slack
   const longest = Math.max(0, ...labels.map(label => labelWidth(String(label ?? ""), font)));
   const cap = Math.max(min, Math.floor(width * maxShare));
@@ -225,7 +233,7 @@ export function categoryAxis(labels, width, theme = getTheme(), { min = 48, maxS
   const marginLeft = Math.min(cap, Math.max(min, need));
   return need <= cap ? { marginLeft } : { marginLeft, tickFormat: label => fitLabel(String(label ?? ""), marginLeft - gap, font) };
 }
-// Axis titles use the same 13px font as before. Newlines retain the whole
+// Axis titles use the same font size as the ticks. Newlines retain the whole
 // label; extra margins reserve their space instead of scaling the SVG text.
 function wrapAxisTitle(label, room, font) {
   if (typeof label !== "string") return label;
@@ -265,21 +273,22 @@ export function drawAtFixedHeight(draw) {
 
 function axisLayout(options, theme) {
   const { width = 640, x, y } = options;
-  const font = `13px ${theme.fonts.body}`;
+  const scale = textScale(), size = TICK_FONT_PX * scale;
+  const font = `${size}px ${theme.fonts.body}`;
   const room = Math.max(40, width - 32); // leave room for Plot's direction arrow
   const nextX = { ...x, label: wrapAxisTitle(x.label, room, font) };
   const nextY = { ...y, label: wrapAxisTitle(y.label, room, font) };
-  const top = nextY.label ? nextY.label.split("\n").length * 16 + 12 : 20;
-  const bottom = nextX.label ? nextX.label.split("\n").length * 16 + 40 : ["time", "utc"].includes(x.type) ? (outerHeightFixed ? 36 : 48) : 30;
+  const top = nextY.label ? nextY.label.split("\n").length * 16 * scale + 12 : 20;
+  const bottom = nextX.label ? nextX.label.split("\n").length * 16 * scale + 24 + 16 * scale : ["time", "utc"].includes(x.type) ? 8 + (outerHeightFixed ? 28 : 40) * scale : 30; // 8 is the tick padding, which stays put
   const yTickDomain = options.yTickDomain ?? y.domain;
   const numericY = yTickDomain?.every(value => typeof value === "number");
   const yTickWidth = numericY ? Math.max(0, ...yTickDomain.map(value => labelWidth(
     String(typeof y.tickFormat === "function" ? y.tickFormat(value) : fmtInt.format(value)),
-    `13px ${theme.fonts.mono}`
+    `${size}px ${theme.fonts.mono}`
   ))) + 14 : 0;
   const marginLeft = Math.max(options.marginLeft ?? 40, Math.ceil(yTickWidth));
-  const marginTop = Math.max(options.marginTop ?? 20, top);
-  const marginBottom = Math.max(options.marginBottom ?? 30, bottom);
+  const marginTop = Math.max(options.marginTop ?? 20, Math.ceil(top));
+  const marginBottom = Math.max(options.marginBottom ?? 30, Math.ceil(bottom));
   if (nextY.label) nextY.labelOffset = marginLeft - 8;
   if (nextX.label) nextX.labelOffset = marginBottom - 12;
   const rows = options.fy?.domain?.length ?? (numericY ? 0 : y.domain?.length) ?? 0;
@@ -288,8 +297,8 @@ function axisLayout(options, theme) {
     marginTop + marginBottom + Math.max(100, (options.fy?.domain?.length ?? y.domain?.length ?? 0) * 20)
   );
   // A fixed tile scrolls only when its category rows would no longer be
-  // legible, or its margins leave no plot at all.
-  const fixed = Math.max(options.height, marginTop + marginBottom + Math.max(40, rows * 14));
+  // legible (14px, or the height of larger tick text), or its margins leave no plot at all.
+  const fixed = Math.max(options.height, marginTop + marginBottom + Math.max(40, rows * Math.max(14, size * 0.95)));
   return {
     x: nextX, y: nextY, marginTop, marginBottom, marginLeft,
     ...(options.height ? { height: outerHeightFixed ? fixed : grown } : {})
@@ -299,11 +308,20 @@ function axisLayout(options, theme) {
 /** Keep every categorical bottom tick; vertical labels avoid both overlap
  * and the left-edge clipping caused by long labels rotated only 30 degrees. */
 function bandAxis(labels, width, theme = getTheme(), { marginX = 60 } = {}) {
-  const font = `${TICK_FONT_PX}px ${theme.chart.fonts.mono}`;
+  const font = `${TICK_FONT_PX * textScale()}px ${theme.chart.fonts.mono}`;
   const longest = Math.max(0, ...labels.map(label => labelWidth(String(label ?? ""), font)));
   const band = (width - marginX) / Math.max(1, labels.length);
   if (longest <= band * 0.92) return { tickRotate: 0, marginBottom: 48 };
   return { tickRotate: -90, marginBottom: Math.ceil(longest) + 28 };
+}
+
+// Level names under a box plot or heatmap. Larger text makes neighbours meet
+// sooner, so above Standard a name wider than its band is shortened to fit it.
+function largerNames(labels, width, theme, marginX = 60) {
+  if (textScale() === 1) return {};
+  const font = `${TICK_FONT_PX * textScale()}px ${theme.chart.fonts.mono}`;
+  const room = (width - marginX) / Math.max(1, labels.length) * 0.95;
+  return labels.every(label => typeof label === "string") ? { tickFormat: label => fitLabel(label, room, font) } : {};
 }
 
 function axisMaximum(rows, field) {
@@ -353,7 +371,7 @@ export function referenceMarks(axis, value, label, theme, anchor = {}) {
     // The caption sits off the data (PR #42 review, N5): above the frame for a
     // vertical rule, at the line's start for a horizontal one. Anchoring it to
     // the first category or last point printed it over that mark's label.
-    const text = { text: "label", fill: t.ink, stroke: t.card, strokeWidth: 3, paintOrder: "stroke", fontSize: 11 };
+    const text = { text: "label", fill: t.ink, stroke: t.card, strokeWidth: 3, paintOrder: "stroke", fontSize: 11 * textScale() };
     marks.push(axis === "x"
       ? Plot.text([{ x: numeric, label: label.trim() }], { ...text, x: "x", frameAnchor: "top", textAnchor: "middle", dy: -9 })
       : Plot.text([{ y: numeric, label: label.trim() }], { ...text, y: "y", frameAnchor: "left", textAnchor: "start", dx: 4, dy: -7 }));
@@ -386,7 +404,7 @@ export function barChart(data, { x, y, sort = "desc", fill = null, highlight = n
       dx: 8,
       textAnchor: "start",
       fontFamily: t.fonts.mono,
-      fontSize: 12,
+      fontSize: 12 * textScale(),
       fill: t.mutedStrong
     }),
     Plot.ruleX([0], { stroke: t.border }),
@@ -396,7 +414,7 @@ export function barChart(data, { x, y, sort = "desc", fill = null, highlight = n
     width,
     height,
     marginLeft: categories.marginLeft,
-    marginRight: Math.min(72, Math.max(36, width * 0.12)),
+    marginRight: Math.min(72, Math.max(36, width * 0.12)) * textScale(),
     x: { label: xLabel, tickFormat: tickFormat ?? axisFormat([0, ...rows.map(row => row[x]), ...(xDomain || []), referenceValue]), domain: domainWithReference(rows.map(row => row[x]), referenceValue, xDomain, true) },
     y: { label: null, domain: rows.map((d) => d[y]), ...(categories.tickFormat ? { tickFormat: categories.tickFormat } : {}) },
     marks
@@ -426,7 +444,7 @@ export function columnChart(data, { x, y, sort = "desc", fill = null, highlight 
       dy: -8,
       textAnchor: "middle",
       fontFamily: t.fonts.mono,
-      fontSize: 12,
+      fontSize: 12 * textScale(),
       fill: t.mutedStrong
     }),
     Plot.ruleY([0], { stroke: t.border }),
@@ -438,7 +456,7 @@ export function columnChart(data, { x, y, sort = "desc", fill = null, highlight 
     marginBottom: bands.marginBottom,
     x: { label: null, domain: rows.map(d => d[x]), tickRotate: bands.tickRotate },
     // insetTop keeps the tallest bar's value label inside the frame, clear of the y-axis label.
-    y: { label: yLabel, insetTop: 14, tickFormat: tickFormat ?? axisFormat([0, ...rows.map(row => row[y]), ...(yDomain || []), referenceValue]), domain: domainWithReference(rows.map(row => row[y]), referenceValue, yDomain, true) },
+    y: { label: yLabel, insetTop: 14 * textScale(), tickFormat: tickFormat ?? axisFormat([0, ...rows.map(row => row[y]), ...(yDomain || []), referenceValue]), domain: domainWithReference(rows.map(row => row[y]), referenceValue, yDomain, true) },
     marks
   });
 }
@@ -518,7 +536,7 @@ export function dotChart(data, { x, y, sort = "desc", width = 640, height, xLabe
     width,
     height,
     marginLeft: categories.marginLeft,
-    marginRight: Math.min(64, Math.max(32, width * 0.12)),
+    marginRight: Math.min(64, Math.max(32, width * 0.12)) * textScale(),
     x: { label: xLabel, tickFormat: tf, domain: domainWithReference(rows.map(row => row[x]), referenceValue, xDomain, true) },
     y: { label: null, domain: rows.map((d) => d[y]), ...(categories.tickFormat ? { tickFormat: categories.tickFormat } : {}) },
     marks: [
@@ -530,7 +548,7 @@ export function dotChart(data, { x, y, sort = "desc", width = 640, height, xLabe
         dx: 12,
         textAnchor: "start",
         fontFamily: t.fonts.mono,
-        fontSize: 12,
+        fontSize: 12 * textScale(),
         fill: t.mutedStrong
       }),
       ...referenceMarks("x", referenceValue, referenceLabel, theme, { x: Number(referenceValue), y: rows[0]?.[y] })
@@ -589,7 +607,7 @@ export function histogramChart(data, { value = "value", bins = 20, preBinned = f
     : histogramBins(data,value,bins);
   const counts=result.bins.map(bin=>bin.count);
   const xMaximum=preBinned?Math.max(...result.bins.map(bin=>bin.x1),0):axisMaximum(data,value);
-  const plot=themedPlot(theme,{width,height,marginLeft:56,x:{label:xLabel??null},y:{label:"Count",grid:true,tickFormat:fmtInt.format.bind(fmtInt),domain:domainWithReference(counts,referenceValue,null,true)},marks:[Plot.rectY(result.bins,{x1:"x0",x2:"x1",y:"count",tip:true,ariaLabel:d=>`${d.count} values from ${d.x0} to ${d.x1}`}),Plot.ruleY([0],{stroke:theme.chart.border}),...referenceMarks("y",referenceValue,referenceLabel,theme,{x:xMaximum,y:Number(referenceValue)})]});
+  const plot=themedPlot(theme,{width,height,marginLeft:56*textScale(),x:{label:xLabel??null},y:{label:"Count",grid:true,tickFormat:fmtInt.format.bind(fmtInt),domain:domainWithReference(counts,referenceValue,null,true)},marks:[Plot.rectY(result.bins,{x1:"x0",x2:"x1",y:"count",tip:true,ariaLabel:d=>`${d.count} values from ${d.x0} to ${d.x1}`}),Plot.ruleY([0],{stroke:theme.chart.border}),...referenceMarks("y",referenceValue,referenceLabel,theme,{x:xMaximum,y:Number(referenceValue)})]});
   const root=document.createElement("div");root.className="db-histogram";root.dataset.binCount=String(result.bins.length);root.dataset.degenerate=String(result.degenerate);root.dataset.counts=JSON.stringify(counts);root.dataset.preBinned=String(preBinned);root.append(plot);
   if(result.degenerate){const label=document.createElement("p");label.className="db-histogram-degenerate";label.textContent="Degenerate range — one bin centered on the value (width 1).";root.append(label);}
   return root;
@@ -598,7 +616,7 @@ export function histogramChart(data, { value = "value", bins = 20, preBinned = f
 export function boxplotChart(data, { label = "label", value = "value", width = 640, height, yLabel = null, theme = getTheme(), referenceValue = null, referenceLabel = "" } = {}) {
   const t=theme.chart;
   const categories=[...new Set(data.map(row=>row[label]))];
-  return themedPlot(theme,{width,height,marginBottom:48,x:{label:null,tickRotate:categories.length>12?-30:0},y:{label:yLabel,grid:true,tickFormat:fmtInt.format.bind(fmtInt),domain:domainWithReference(data.map(row=>row[value]),referenceValue)},marks:[Plot.boxY(data,{x:label,y:value,fill:t.primary,tip:true}),Plot.ruleY([0],{stroke:t.border}),...referenceMarks("y",referenceValue,referenceLabel,theme,{x:categories.at(-1),y:Number(referenceValue)})]});
+  return themedPlot(theme,{width,height,marginBottom:48,x:{label:null,...(categories.length>12?{tickRotate:-30}:{tickRotate:0,...largerNames(categories,width,theme)})},y:{label:yLabel,grid:true,tickFormat:fmtInt.format.bind(fmtInt),domain:domainWithReference(data.map(row=>row[value]),referenceValue)},marks:[Plot.boxY(data,{x:label,y:value,fill:t.primary,tip:true}),Plot.ruleY([0],{stroke:t.border}),...referenceMarks("y",referenceValue,referenceLabel,theme,{x:categories.at(-1),y:Number(referenceValue)})]});
 }
 
 export function areaChart(data, { x = "date", y = "value", series = null, width = 680, height, xLabel = null, yLabel = null, theme = getTheme(), referenceValue = null, referenceLabel = "", sourceRows = data } = {}) {
@@ -615,7 +633,7 @@ export function areaChart(data, { x = "date", y = "value", series = null, width 
 export function heatmapChart(data, { x = "x", y = "y", value = "value", width = 640, height, xLabel = null, yLabel = null, theme = getTheme() } = {}) {
   const t=theme.chart,extent=numericExtent(data.map(d=>d[value]));
   const xDomain=[...new Set(data.map(d=>d[x]))],yDomain=[...new Set(data.map(d=>d[y]))];
-  const plot=themedPlot(theme,{width,height,marginLeft:64,marginBottom:52,x:{label:xLabel??null,domain:xDomain},y:{label:yLabel??null,domain:yDomain},color:{type:"linear",range:t.sequential,domain:extent,legend:false},marks:[Plot.cell(data,{x,y,fill:value,inset:1,tip:true})]});
+  const plot=themedPlot(theme,{width,height,marginLeft:64*textScale(),marginBottom:52,x:{label:xLabel??null,domain:xDomain,...largerNames(xDomain,width,theme,64*textScale()+20)},y:{label:yLabel??null,domain:yDomain},color:{type:"linear",range:t.sequential,domain:extent,legend:false},marks:[Plot.cell(data,{x,y,fill:value,inset:1,tip:true})]});
   const root=document.createElement("div");root.className="db-heatmap";root.append(plot);
   const legend=document.createElement("div");legend.className="db-heatmap-legend";
   const ramp=document.createElement("div");ramp.className="db-heatmap-ramp";ramp.style.background=`linear-gradient(90deg, ${t.sequential.join(", ")})`;
@@ -625,7 +643,7 @@ export function heatmapChart(data, { x = "x", y = "y", value = "value", width = 
 }
 
 export function treemapChart(data, { label = "label", value = "value", parent = "parent", width = 640, height = 360, theme = getTheme() } = {}) {
-  const t=theme.chart, groups=new Map();
+  const t=theme.chart, scale=textScale(), groups=new Map();
   for(const row of data){
     const group=row[parent]==null||row[parent]===""?"":String(row[parent]);
     if(!groups.has(group))groups.set(group,[]);
@@ -642,8 +660,8 @@ export function treemapChart(data, { label = "label", value = "value", parent = 
     const group=leaf.parent?.data.name||"", fill=t.categorical[(colorIndex.get(group)||0)%t.categorical.length];
     const rect=document.createElementNS(ns,"rect");rect.setAttribute("x",String(leaf.x0));rect.setAttribute("y",String(leaf.y0));rect.setAttribute("width",String(Math.max(0,leaf.x1-leaf.x0)));rect.setAttribute("height",String(Math.max(0,leaf.y1-leaf.y0)));rect.setAttribute("rx","2");rect.setAttribute("fill",fill);rect.setAttribute("stroke",t.card);rect.setAttribute("stroke-width","1");
     const titleNode=document.createElementNS(ns,"title");titleNode.textContent=`${leaf.data.name}: ${fmt2.format(leaf.value)}`;rect.append(titleNode);svgNode.append(rect);
-    const w=leaf.x1-leaf.x0,h=leaf.y1-leaf.y0,maxChars=Math.floor((w-10)/7);
-    if(w>=38&&h>=22&&maxChars>=2){const labelNode=document.createElementNS(ns,"text");labelNode.setAttribute("x",String(leaf.x0+5));labelNode.setAttribute("y",String(leaf.y0+Math.min(17,h/2+5)));labelNode.setAttribute("fill",textOn(fill,t));labelNode.setAttribute("font-family",t.fonts.body);labelNode.setAttribute("font-size","12");labelNode.textContent=leaf.data.name.length>maxChars?`${leaf.data.name.slice(0,maxChars-1)}…`:leaf.data.name;svgNode.append(labelNode);}
+    const w=leaf.x1-leaf.x0,h=leaf.y1-leaf.y0,maxChars=Math.floor((w-10)/(scale===1?7:7.8*scale));
+    if(w>=38&&h>=22*scale&&maxChars>=2){const labelNode=document.createElementNS(ns,"text");labelNode.setAttribute("x",String(leaf.x0+5));labelNode.setAttribute("y",String(leaf.y0+Math.min(17*scale,h/2+5*scale)));labelNode.setAttribute("fill",textOn(fill,t));labelNode.setAttribute("font-family",t.fonts.body);labelNode.setAttribute("font-size",String(12*scale));labelNode.textContent=leaf.data.name.length>maxChars?`${leaf.data.name.slice(0,maxChars-1)}…`:leaf.data.name;svgNode.append(labelNode);}
   }
   return svgNode;
 }
@@ -817,8 +835,10 @@ export function donutChart(data, { value, label, width = 420, height = width + 8
   const size = outerRadius * 2 + (layout.side ? 8 : 48);
   const c = size / 2;
   // Keep the total readable when a narrow tile requires a smaller ring.
-  const totalFont = Math.min(22, Math.max(12, width / 15)) * size / width;
-  const textScale = size / width;
+  const text = textScale(), base = Math.min(22, Math.max(12, width / 15)), figure = valueFormat(total);
+  // Larger text may not outgrow the hole; at Standard the figure is as it was.
+  const totalFont = Math.max(base, Math.min(base * text, width * (innerRadius * 2 / size) * 0.9 / (figure.length * 0.62))) * size / width;
+  const unit = size / width;
   return html`<div class="db-donut ${layout.side ? 'db-donut-side' : ''}">
     ${svg`<svg width="${width}" height="${width}" viewBox="0 0 ${size} ${size}" role="img">
       <g transform="translate(${c} ${c})">
@@ -830,8 +850,8 @@ export function donutChart(data, { value, label, width = 420, height = width + 8
             ? svg`<a href="#db-crossfilter:${encoded}" aria-label="${crossfilterAriaLabel(sliceLabel)}"><path d="${arcGen(s)}" fill="${colors[i]}" stroke="${t.card}" stroke-width="2" data-crossfilter-values="${encoded}"><title>${s.data[label]}: ${valueFormat(s.data[value])}</title></path></a>`
             : svg`<path d="${arcGen(s)}" fill="${colors[i]}" stroke="${t.card}" stroke-width="2"><title>${s.data[label]}: ${valueFormat(s.data[value])}</title></path>`;
         })}
-        <text pointer-events="none" text-anchor="middle" dy="${-4 * textScale}" font-family="${t.fonts.mono}" font-weight="500" font-size="${totalFont}" fill="${t.ink}">${valueFormat(total)}</text>
-        <text pointer-events="none" text-anchor="middle" dy="${12 * textScale}" font-size="${10 * textScale}" fill="${t.muted}">total</text>
+        <text pointer-events="none" text-anchor="middle" dy="${-4 * unit}" font-family="${t.fonts.mono}" font-weight="500" font-size="${totalFont}" fill="${t.ink}">${figure}</text>
+        <text pointer-events="none" text-anchor="middle" dy="${12 * text * unit}" font-size="${10 * text * unit}" fill="${t.muted}">total</text>
       </g>
     </svg>`}
     <div class="db-legend ${compactLegend ? 'db-legend-compact' : ''} ${layout.side ? 'db-legend-side' : ''} ${narrowLegend ? 'db-legend-narrow' : ''}">
@@ -901,6 +921,8 @@ svg [aria-label$="-axis tick label"], .chart-data summary { font-family: var(--f
 .db-annotation.emphasis-muted { color: var(--slate-500); }
 .db-annotation.emphasis-strong { font-weight: 600; }
 .db-annotation.align-center { text-align: center; }
+/* Plot sets its own colour legend at a fixed 10px. */
+.db-chart-body [class*="-swatches"] { font-size: calc(10px * var(--text-scale)); margin-bottom: 5px; }
 .db-heatmap-legend { margin: 2px 6% 4px 12%; }
 .db-heatmap-ramp { height: 9px; border-radius: var(--radius-sliver); }
 .db-heatmap-domain { display: flex; justify-content: space-between; color: var(--slate-600); font-size: calc(var(--text-note) * var(--text-scale)); margin-top: 3px; }

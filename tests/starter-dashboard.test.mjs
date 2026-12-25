@@ -25,7 +25,7 @@ test('starter: the default is the canonical example dashboard, titled but withou
   assert.equal(meta.title, starterMeta.title, 'the example carries the same title');
 });
 
-test('starter: validates as a version 5 layout with five tiles that fit one present-mode screen', () => {
+test('starter: validates as a version 5 layout with five tiles, whose charts fit one present-mode screen', () => {
   const layout = validateLayout(structuredClone(starter));
   assert.equal(layout.version, 5);
   assert.deepEqual(layout.tiles.map(t => [t.id, t.type, t.dataset ?? null, t.x, t.y, t.w, t.h]), [
@@ -33,12 +33,12 @@ test('starter: validates as a version 5 layout with five tiles that fit one pres
     ['entries', 'donut', 'flowEntriesByGroup', 7, 0, 5, 16],
     ['what-if', 'line', 'flowWhatIf', 0, 16, 6, 14],
     ['flow', 'area', 'flowInOut', 6, 16, 6, 14],
-    ['about', 'text', null, 0, 30, 12, 5]
+    ['about', 'text', null, 0, 30, 12, 7] // 5 rows of text at Standard, 7 at Larger
   ]);
   for (const [i, a] of layout.tiles.entries()) for (const b of layout.tiles.slice(i + 1)) {
     assert.ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), `${a.id} overlaps ${b.id}`);
   }
-  assert.ok(Math.max(...layout.tiles.map(t => t.y + t.h)) <= 35, 'fits one 1440×900 present-mode screen');
+  assert.ok(Math.max(...layout.tiles.map(t => t.y + t.h)) <= 37, 'only the note\'s spare rows pass one 1440×900 present-mode screen (35 rows)');
   assert.deepEqual(layout.defaultDataset, { kind: 'dataset', ref: 'flowEntriesByGroup' });
 });
 

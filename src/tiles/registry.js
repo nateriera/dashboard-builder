@@ -1068,7 +1068,13 @@ export const TILE_TYPES = {
   treemap: {
     label: "Treemap", description: "Hierarchical part-to-whole", fields:[{key:"label",label:"Category column"},{key:"value",label:"Value column",numeric:true},{key:"parent",label:"Parent group",optional:true}],
     datasets:["treemap"], defaultDataset:"treemap", defaultSize:{w:8,h:7}, defaultTitle:"Program composition",
-    render(el,{data,options}) { el.replaceChildren(card(treemapChart(data,{width:Math.max(240,el.clientWidth-32),height:Math.max(180,el.clientHeight-140)}),{title:options.hideTitle?null:options.title,source:options.source})); }
+    render(el,{data,options}) {
+      const width=Math.max(240,el.clientWidth-32);
+      // A tile sized to its content, or an export, has no height to share out.
+      const natural=Math.max(180,el.clientHeight-140);
+      // Under about 100px the smaller programs lose their names, so a shorter tile scrolls.
+      mount(el,(_,height)=>treemapChart(data,{width,height:Math.max(100,height)}),{...options,preferredHeight:natural});
+    }
   }
 };
 

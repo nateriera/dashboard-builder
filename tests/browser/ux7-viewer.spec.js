@@ -272,7 +272,7 @@ test('V5: print hides data tables (even open), controls, navigation and badge; p
   await details.locator('summary').click();
   await expect(details).toHaveAttribute('open', '');
   await expect(page.locator('.export-print-filters')).toHaveCount(2);
-  await expect(page.locator('.export-print-filters').first()).toBeVisible();
+  await expect(page.locator('.export-print-filters').first()).toBeHidden(); // print only
   await page.emulateMedia({ media: 'print' });
   for (const selector of ['details.chart-data', '.export-filters', '.export-restore', '.export-page-tabs', '.export-badge', '.export-saved-views']) {
     for (const node of await page.locator(selector).all()) await expect(node, selector).toBeHidden();
